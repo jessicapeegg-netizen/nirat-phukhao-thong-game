@@ -998,12 +998,13 @@
   document.getElementById("startForm").addEventListener("submit", (e) => {
     e.preventDefault();
     const name = document.getElementById("studentName").value.trim();
-    const room = document.getElementById("studentRoom").value.trim();
+    let room = document.getElementById("studentRoom").value.trim();
     const no = document.getElementById("studentNo").value.trim();
     if (!name || !room || !no) {
       toast("กรุณากรอกชื่อ-นามสกุล ห้องเรียน และเลขที่ให้ครบก่อนเริ่มเกม");
       return;
     }
+    if (/^\d+\/\d+$/.test(room)) room = `ม.${room}`;
 
     studentInfo = { name, room, no };
     const gameEl = document.getElementById("game");

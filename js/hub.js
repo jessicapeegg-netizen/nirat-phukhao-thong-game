@@ -132,6 +132,19 @@
       .replace(/"/g, "&quot;");
   }
 
+  function cleanRoomText(val) {
+    const s = String(val || "").trim();
+    if (!s || s === "-") return "-";
+    // แก้กรณี Google Sheets แปลง "1/1" เป็น Date เช่น "Thu Jan 01 2026 07:00:00 GMT+0700"
+    if (/GMT[+-]\d{4}/i.test(s)) {
+      const d = new Date(s);
+      if (!isNaN(d.getTime())) {
+        return `ม.${d.getMonth() + 1}/${d.getDate()}`;
+      }
+    }
+    return s;
+  }
+
   function renderLeaderboardRows() {
     const mode = lbModeFilter.value;
     const room = lbRoomFilter.value;
@@ -199,7 +212,7 @@
       return;
     }
 
-    cachedRows = res.rows;
+    cachedRows = res.rows.map((r) => ({ ...r, room: cleanRoomText(r.room) }));
     const sheetRooms = cachedRows.map((r) => String(r.room || "").trim()).filter((x) => x && x !== "-");
     const extraRooms = [...new Set(sheetRooms.filter((r) => !DEFAULT_ROOMS.includes(r)))].sort();
     const allRooms = [...DEFAULT_ROOMS, ...extraRooms];

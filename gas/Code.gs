@@ -59,7 +59,7 @@ function doGet(e) {
       const lastRow = sheet.getLastRow();
       const rows = [];
       if (lastRow >= 2) {
-        const values = sheet.getRange(2, 1, lastRow - 1, HEADERS.length).getValues();
+        const values = sheet.getRange(2, 1, lastRow - 1, HEADERS.length).getDisplayValues();
         for (let i = 0; i < values.length; i++) {
           const r = values[i];
           if (!r[1]) continue;
@@ -68,12 +68,12 @@ function doGet(e) {
             name: String(r[1] || ""),
             room: String(r[2] || "-"),
             no: String(r[3] || "-"),
-            score: Number(r[4] || 0),
-            maxScore: Number(r[5] || 520),
-            pct: Number(r[6] || 0),
+            score: Number(String(r[4] || "0").replace(/,/g, "")),
+            maxScore: Number(String(r[5] || "520").replace(/,/g, "")),
+            pct: Number(String(r[6] || "0").replace(/,/g, "")),
             assessment: String(r[7] || ""),
-            stagesCleared: Number(r[8] || 0),
-            totalStages: Number(r[9] || 26),
+            stagesCleared: Number(String(r[8] || "0").replace(/,/g, "")),
+            totalStages: Number(String(r[9] || "26").replace(/,/g, "")),
             mode: String(r[1] || "").indexOf("[บอร์ดเกม]") === 0 ? "board" : "boat",
           });
         }
@@ -114,10 +114,10 @@ function doPost(e) {
     const statusText = data.reason === "completed" ? "ผ่านครบทุกด่าน" : "ชีวิตหมดก่อนจบ";
 
     sheet.appendRow([
-      nowThai,
-      String(data.name || "-"),
-      String(data.room || "-"),
-      String(data.no || "-"),
+      "'" + nowThai,
+      "'" + String(data.name || "-"),
+      "'" + String(data.room || "-"),
+      "'" + String(data.no || "-"),
       Number(data.score || 0),
       Number(data.maxScore || 500),
       Number(data.pct || 0),

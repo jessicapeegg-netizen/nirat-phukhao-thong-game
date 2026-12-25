@@ -908,6 +908,7 @@
   document.getElementById("startBoardBtn").onclick = () => {
     const count = Number(document.getElementById("playerCount").value);
     roomName = document.getElementById("boardRoom").value.trim() || "-";
+    if (/^\d+\/\d+$/.test(roomName)) roomName = `ม.${roomName}`;
     const minutes = Number(document.getElementById("timeLimit").value);
 
     players = [];
