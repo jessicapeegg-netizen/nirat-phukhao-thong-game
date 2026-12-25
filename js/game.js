@@ -208,7 +208,7 @@
 
     const choicesEl = document.getElementById("choices");
     choicesEl.innerHTML = "";
-    selectedChoice = 0;
+    selectedChoice = -1;
 
     const labels = ["ก. ", "ข. ", "ค. ", "ง. "];
     stage.choices.forEach((choiceText, idx) => {
@@ -599,19 +599,19 @@
       const choices = document.querySelectorAll(".choice");
       if (k === "arrowdown") {
         e.preventDefault();
-        selectedChoice = (selectedChoice + 1) % choices.length;
+        selectedChoice = selectedChoice < 0 ? 0 : (selectedChoice + 1) % choices.length;
         updateChoiceHighlight();
         return;
       }
       if (k === "arrowup") {
         e.preventDefault();
-        selectedChoice = (selectedChoice - 1 + choices.length) % choices.length;
+        selectedChoice = selectedChoice < 0 ? choices.length - 1 : (selectedChoice - 1 + choices.length) % choices.length;
         updateChoiceHighlight();
         return;
       }
       if (k === "enter") {
         e.preventDefault();
-        if (choices[selectedChoice]) choices[selectedChoice].click();
+        if (selectedChoice >= 0 && choices[selectedChoice]) choices[selectedChoice].click();
         return;
       }
     }
