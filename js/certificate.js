@@ -1,4 +1,4 @@
-// ระบบแสดงผลและส่งออกเกียรติบัตร (HTML สำหรับพิมพ์ และ Canvas 1600x1050 สำหรับดาวน์โหลด JPG)
+// ระบบแสดงผลและส่งออกเกียรติบัตรแบบทางการ (HTML สำหรับพิมพ์ และ Canvas 1600x1050 สำหรับดาวน์โหลด JPG)
 window.GameCertificate = (() => {
   function getAssessment(score, maxScore) {
     const pct = maxScore > 0 ? (score / maxScore) * 100 : 0;
@@ -7,6 +7,18 @@ window.GameCertificate = (() => {
       if (pct >= tier.minPct) return tier.label;
     }
     return "ปรับปรุง";
+  }
+
+  function getThaiDateStr() {
+    try {
+      return new Intl.DateTimeFormat("th-TH", {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+      }).format(new Date());
+    } catch (_) {
+      return new Date().toLocaleDateString("th-TH");
+    }
   }
 
   function escapeHtml(text) {
@@ -25,12 +37,15 @@ window.GameCertificate = (() => {
   }
 
   function renderHtml(container, result) {
+    const cfg = window.GAME_CONFIG || {};
     const completedAll = result.stagesCleared >= result.totalStages;
     const ribbonText = completedAll
       ? "🎉 สำเร็จภารกิจล่องเรือครบทุกด่าน 🎉"
       : "🚣 บันทึกผลการเดินทางนิราศภูเขาทอง 🚣";
+    const dateLine = cfg.SHOW_CERT_DATE !== false ? `ออกให้ ณ วันที่ ${getThaiDateStr()}` : "";
 
     container.innerHTML = `
+      <div class="certEmblem">🏛️ ${escapeHtml(cfg.SCHOOL_NAME || "กลุ่มสาระการเรียนรู้ภาษาไทย")}</div>
       <div class="certRibbon">${ribbonText}</div>
       <div class="certTitle">เกียรติบัตรการเรียนรู้<br>นิราศภูเขาทอง</div>
       <div class="certSub">ขอมอบเกียรติบัตรฉบับนี้ให้แก่</div>
@@ -39,7 +54,14 @@ window.GameCertificate = (() => {
       <div class="certSub">ผ่านภารกิจเรียนรู้เส้นทางวรรณคดี จำนวน <b>${result.stagesCleared}/${result.totalStages}</b> ด่าน • ดอกบัว <b>${result.totalLotusCollected}</b> ดอก</div>
       <div class="certBadge">ผลประเมิน: ${escapeHtml(result.assessment)}</div>
       <div class="certScore">คะแนนรวม <b>${result.score}</b> / <b>${result.maxScore}</b> คะแนน (${result.pct}%)</div>
-      <div class="certOrg">${escapeHtml(window.GAME_CONFIG.CERT_ORG || "")}</div>
+      ${dateLine ? `<div class="certDate">${escapeHtml(dateLine)}</div>` : ""}
+      <div class="certSignRow">
+        <div class="certSignBox">
+          <div class="certSignLine"></div>
+          <div class="certTeacher">(${escapeHtml(cfg.TEACHER_NAME || "ครูผู้สอนวิชาภาษาไทย")})</div>
+          <div class="certTeacherTitle">${escapeHtml(cfg.TEACHER_TITLE || "ผู้รับรองผลการเรียนรู้")}</div>
+        </div>
+      </div>
     `;
   }
 
@@ -77,12 +99,12 @@ window.GameCertificate = (() => {
   }
 
   function downloadJPG(result) {
+    const cfg = window.GAME_CONFIG || {};
     const c = document.createElement("canvas");
     c.width = 1600;
-    c.height = 1050;
+    c.height = 1120;
     const g = c.getContext("2d");
 
-    // พื้นหลังสีครีมทอง-ฟ้าอ่อน
     g.fillStyle = "#fffdf4";
     g.fillRect(0, 0, c.width, c.height);
     const bg = g.createLinearGradient(0, 0, c.width, c.height);
@@ -90,7 +112,7 @@ window.GameCertificate = (() => {
     bg.addColorStop(0.5, "#fff0c7");
     bg.addColorStop(1, "#dff6ff");
     g.fillStyle = bg;
-    roundRect(g, 64, 64, 1472, 922, 40, true, false);
+    roundRect(g, 56, 56, 1488, 1008, 40, true, false);
 
     // วงกลมตกแต่งพื้นหลัง
     g.globalAlpha = 0.65;
@@ -98,8 +120,8 @@ window.GameCertificate = (() => {
     [
       [175, 170, 68],
       [1400, 185, 80],
-      [230, 875, 88],
-      [1360, 850, 100],
+      [230, 930, 88],
+      [1360, 910, 100],
     ].forEach(([x, y, r]) => {
       g.beginPath();
       g.arc(x, y, r, 0, Math.PI * 2);
@@ -110,72 +132,81 @@ window.GameCertificate = (() => {
     // กรอบสองชั้น
     g.lineWidth = 12;
     g.strokeStyle = "#8b5421";
-    roundRect(g, 64, 64, 1472, 922, 40, false, true);
+    roundRect(g, 56, 56, 1488, 1008, 40, false, true);
     g.lineWidth = 4;
-    roundRect(g, 90, 90, 1420, 870, 32, false, true);
+    roundRect(g, 82, 82, 1436, 956, 32, false, true);
 
-    // ริบบิ้นด้านบน
-    const rib = g.createLinearGradient(480, 118, 1120, 206);
+    // ตรา/ชื่อโรงเรียนด้านบน
+    drawCenteredText(
+      g,
+      `🏛️ ${cfg.SCHOOL_NAME || "กลุ่มสาระการเรียนรู้ภาษาไทย"}`,
+      800,
+      130,
+      'bold 30px Tahoma, "Noto Sans Thai", sans-serif',
+      "#7a451b",
+    );
+
+    // ริบบิ้น
+    const rib = g.createLinearGradient(460, 165, 1140, 235);
     rib.addColorStop(0, "#ff85b3");
     rib.addColorStop(1, "#ffbe5c");
     g.fillStyle = rib;
-    roundRect(g, 460, 118, 680, 84, 42, true, false);
-    g.lineWidth = 5;
+    roundRect(g, 460, 168, 680, 72, 36, true, false);
+    g.lineWidth = 4;
     g.strokeStyle = "#7a451b";
-    roundRect(g, 460, 118, 680, 84, 42, false, true);
+    roundRect(g, 460, 168, 680, 72, 36, false, true);
     const ribbonLabel =
       result.stagesCleared >= result.totalStages
         ? "🎉 สำเร็จภารกิจล่องเรือครบทุกด่าน 🎉"
         : "🚣 บันทึกผลการเดินทางนิราศภูเขาทอง 🚣";
-    drawCenteredText(g, ribbonLabel, 800, 162, 'bold 34px Tahoma, "Noto Sans Thai", sans-serif', "#ffffff");
+    drawCenteredText(g, ribbonLabel, 800, 206, 'bold 30px Tahoma, "Noto Sans Thai", sans-serif', "#ffffff");
 
-    drawCenteredText(g, "เกียรติบัตรการเรียนรู้", 800, 285, 'bold 58px Tahoma, "Noto Sans Thai", sans-serif', "#6b3f16");
-    drawCenteredText(g, "นิราศภูเขาทอง", 800, 358, 'bold 56px Tahoma, "Noto Sans Thai", sans-serif', "#6b3f16");
-    drawCenteredText(g, "ขอมอบเกียรติบัตรฉบับนี้ให้แก่", 800, 434, 'bold 32px Tahoma, "Noto Sans Thai", sans-serif', "#7a451b");
+    drawCenteredText(g, "เกียรติบัตรการเรียนรู้ นิราศภูเขาทอง", 800, 305, 'bold 54px Tahoma, "Noto Sans Thai", sans-serif', "#6b3f16");
+    drawCenteredText(g, "ขอมอบเกียรติบัตรฉบับนี้ให้แก่", 800, 382, 'bold 30px Tahoma, "Noto Sans Thai", sans-serif', "#7a451b");
 
     // ป้ายชื่อผู้เรียน
-    g.fillStyle = "rgba(255,255,255,0.78)";
-    roundRect(g, 290, 474, 1020, 92, 24, true, false);
+    g.fillStyle = "rgba(255,255,255,0.8)";
+    roundRect(g, 290, 422, 1020, 88, 22, true, false);
     g.strokeStyle = "#ffad42";
     g.lineWidth = 7;
     g.beginPath();
-    g.moveTo(350, 572);
-    g.lineTo(1250, 572);
+    g.moveTo(350, 514);
+    g.lineTo(1250, 514);
     g.stroke();
-    fitCenteredText(g, result.name || "นักเรียน", 800, 524, 940, 50, "#1c1917");
+    fitCenteredText(g, result.name || "นักเรียน", 800, 468, 940, 48, "#1c1917");
 
     drawCenteredText(
       g,
       `ห้องเรียน ${result.room || "-"}    เลขที่ ${result.no || "-"}`,
       800,
-      638,
-      'bold 34px Tahoma, "Noto Sans Thai", sans-serif',
+      572,
+      'bold 32px Tahoma, "Noto Sans Thai", sans-serif',
       "#3b220d",
     );
     drawCenteredText(
       g,
       `ผ่านภารกิจ ${result.stagesCleared}/${result.totalStages} ด่าน   •   เก็บดอกบัว ${result.totalLotusCollected} ดอก`,
       800,
-      700,
-      'bold 28px Tahoma, "Noto Sans Thai", sans-serif',
+      628,
+      'bold 27px Tahoma, "Noto Sans Thai", sans-serif',
       "#7a451b",
     );
 
     // ป้ายผลประเมิน
-    const badge = g.createLinearGradient(515, 745, 1085, 825);
+    const badge = g.createLinearGradient(515, 670, 1085, 745);
     badge.addColorStop(0, "#ffd86b");
     badge.addColorStop(1, "#f1a833");
     g.fillStyle = badge;
-    roundRect(g, 515, 745, 570, 80, 40, true, false);
+    roundRect(g, 515, 670, 570, 74, 37, true, false);
     g.strokeStyle = "#7a451b";
     g.lineWidth = 5;
-    roundRect(g, 515, 745, 570, 80, 40, false, true);
+    roundRect(g, 515, 670, 570, 74, 37, false, true);
     drawCenteredText(
       g,
       `ผลประเมิน: ${result.assessment}`,
       800,
-      787,
-      'bold 40px Tahoma, "Noto Sans Thai", sans-serif',
+      709,
+      'bold 38px Tahoma, "Noto Sans Thai", sans-serif',
       "#3b220d",
     );
 
@@ -183,16 +214,43 @@ window.GameCertificate = (() => {
       g,
       `คะแนนรวม ${result.score} / ${result.maxScore} คะแนน (${result.pct}%)`,
       800,
-      878,
-      'bold 34px Tahoma, "Noto Sans Thai", sans-serif',
+      792,
+      'bold 32px Tahoma, "Noto Sans Thai", sans-serif',
+      "#3b220d",
+    );
+
+    if (cfg.SHOW_CERT_DATE !== false) {
+      drawCenteredText(
+        g,
+        `ออกให้ ณ วันที่ ${getThaiDateStr()}`,
+        800,
+        844,
+        '24px Tahoma, "Noto Sans Thai", sans-serif',
+        "#7a451b",
+      );
+    }
+
+    // ช่องลงชื่อคุณครูผู้สอน
+    g.strokeStyle = "#7a451b";
+    g.lineWidth = 3;
+    g.beginPath();
+    g.moveTo(610, 932);
+    g.lineTo(990, 932);
+    g.stroke();
+    drawCenteredText(
+      g,
+      `(${cfg.TEACHER_NAME || "ครูผู้สอนวิชาภาษาไทย"})`,
+      800,
+      966,
+      'bold 24px Tahoma, "Noto Sans Thai", sans-serif',
       "#3b220d",
     );
     drawCenteredText(
       g,
-      window.GAME_CONFIG.CERT_ORG || "",
+      cfg.TEACHER_TITLE || "ผู้รับรองผลการเรียนรู้",
       800,
-      938,
-      '24px Tahoma, "Noto Sans Thai", sans-serif',
+      1002,
+      '22px Tahoma, "Noto Sans Thai", sans-serif',
       "#7a451b",
     );
 

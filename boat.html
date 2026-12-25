@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=20261225-5" />
+  <link rel="stylesheet" href="css/style.css?v=20261225-12" />
 </head>
 <body>
   <div id="game">
@@ -60,7 +60,10 @@
 
     <!-- กล่องบทกลอนและคำถามประจำด่าน -->
     <section class="dialog" id="dialog" role="dialog" aria-modal="true" aria-labelledby="dlgTitle">
-      <h2 id="dlgTitle"></h2>
+      <div class="dlgHeadRow">
+        <h2 id="dlgTitle"></h2>
+        <button id="speakVerseBtn" type="button" class="speakBtn">🔊 ฟังบทกลอน</button>
+      </div>
       <div class="verse" id="dlgVerse"></div>
       <div class="question" id="dlgQuestion"></div>
       <div id="choices"></div>
@@ -75,6 +78,7 @@
         <div class="fateArtWrap"><img id="cardModalImg" class="fateArtImg" alt="ภาพการ์ด" /></div>
         <h2 id="cardModalTitle"></h2>
         <div class="verse fateVerse" id="cardModalVerse"></div>
+        <button id="speakCardBtn" type="button" class="speakBtn speakCardBtn">🔊 ฟังคำประพันธ์</button>
         <p class="fateDesc" id="cardModalDesc"></p>
         <div class="fateEffect" id="cardModalEffect"></div>
         <button id="closeCardBtn" type="button" class="btnPrimary">รับผลและเดินทางต่อ ➜</button>
@@ -107,6 +111,13 @@
           <img class="miniLotus" id="startLotus" alt="ดอกบัว" />
           ร่วมเดินทางตามรอยสุนทรภู่ครบ 26 สถานที่ เก็บดอกบัว เปิดหีบการ์ดทอง/การ์ดดำ และตอบคำถามวรรณคดี
         </p>
+        <div id="resumeBanner" class="resumeBanner" style="display:none;">
+          <div id="resumeText"></div>
+          <div class="resumeBtns">
+            <button id="resumeBtn" type="button" class="btnPrimary">▶️ เล่นต่อจากที่ค้างไว้</button>
+            <button id="clearSaveBtn" type="button" class="btnGhost">เริ่มใหม่</button>
+          </div>
+        </div>
         <form id="startForm" class="studentForm" novalidate>
           <label>
             ชื่อ-นามสกุล
@@ -164,13 +175,14 @@
     </div>
   </div>
 
-  <script src="js/config.js?v=20261225-5"></script>
-  <script src="js/cards-data.js?v=20261225-5"></script>
-  <script src="js/stages.js?v=20261225-5"></script>
-  <script src="js/artwork.js?v=20261225-5"></script>
-  <script src="js/audio.js?v=20261225-5"></script>
-  <script src="js/sheets.js?v=20261225-5"></script>
-  <script src="js/certificate.js?v=20261225-5"></script>
-  <script src="js/game.js?v=20261225-5"></script>
+  <script src="js/config.js?v=20261225-12"></script>
+  <script src="js/cards-data.js?v=20261225-12"></script>
+  <script src="js/stages.js?v=20261225-12"></script>
+  <script src="js/artwork.js?v=20261225-12"></script>
+  <script src="js/audio.js?v=20261225-12"></script>
+  <script src="js/speech.js?v=20261225-12"></script>
+  <script src="js/sheets.js?v=20261225-12"></script>
+  <script src="js/certificate.js?v=20261225-12"></script>
+  <script src="js/game.js?v=20261225-12"></script>
 </body>
 </html>

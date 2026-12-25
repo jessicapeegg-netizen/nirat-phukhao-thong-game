@@ -50,8 +50,47 @@ function getOrCreateSheet() {
   return sheet;
 }
 
-// ใช้เปิดลิงก์ Web App บนเบราว์เซอร์เพื่อทดสอบว่าระบบพร้อมใช้งาน
-function doGet() {
+// ใช้เปิดลิงก์ Web App เพื่อทดสอบสถานะ หรือดึงตารางอันดับ (?action=leaderboard)
+function doGet(e) {
+  const action = e && e.parameter && e.parameter.action ? String(e.parameter.action) : "";
+  if (action === "leaderboard") {
+    try {
+      const sheet = getOrCreateSheet();
+      const lastRow = sheet.getLastRow();
+      const rows = [];
+      if (lastRow >= 2) {
+        const values = sheet.getRange(2, 1, lastRow - 1, HEADERS.length).getValues();
+        for (let i = 0; i < values.length; i++) {
+          const r = values[i];
+          if (!r[1]) continue;
+          rows.push({
+            timestamp: String(r[0] || ""),
+            name: String(r[1] || ""),
+            room: String(r[2] || "-"),
+            no: String(r[3] || "-"),
+            score: Number(r[4] || 0),
+            maxScore: Number(r[5] || 520),
+            pct: Number(r[6] || 0),
+            assessment: String(r[7] || ""),
+            stagesCleared: Number(r[8] || 0),
+            totalStages: Number(r[9] || 26),
+            mode: String(r[1] || "").indexOf("[บอร์ดเกม]") === 0 ? "board" : "boat",
+          });
+        }
+      }
+      rows.sort(function (a, b) {
+        return b.score - a.score || b.pct - a.pct;
+      });
+      return ContentService.createTextOutput(
+        JSON.stringify({ ok: true, rows: rows.slice(0, 100) }),
+      ).setMimeType(ContentService.MimeType.JSON);
+    } catch (err) {
+      return ContentService.createTextOutput(
+        JSON.stringify({ ok: false, error: String(err) }),
+      ).setMimeType(ContentService.MimeType.JSON);
+    }
+  }
+
   return ContentService.createTextOutput(
     JSON.stringify({
       ok: true,

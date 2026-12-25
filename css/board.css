@@ -937,6 +937,78 @@ body {
   margin-bottom: 14px;
 }
 
+.langTabs {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin-bottom: 12px;
+}
+
+.langTab {
+  border: 2px solid var(--wood-mid);
+  background: #fff;
+  color: var(--wood-dark);
+  font-family: var(--font);
+  font-size: 13px;
+  font-weight: 800;
+  padding: 6px 14px;
+  border-radius: 99px;
+  cursor: pointer;
+}
+
+.langTab.active {
+  background: var(--gold);
+  border-color: var(--wood-dark);
+}
+
+.boardResumeBanner {
+  background: #e1f8e7;
+  border: 2px solid #228b5b;
+  border-radius: 14px;
+  padding: 10px 12px;
+  margin-bottom: 12px;
+  font-size: 13.5px;
+  color: #14532d;
+}
+
+.quizChoiceList {
+  display: grid;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+.quizChoiceBtn {
+  text-align: left;
+  font-family: var(--font);
+  font-size: 14px;
+  font-weight: 700;
+  padding: 10px 12px;
+  border-radius: 11px;
+  border: 2px solid #d4b483;
+  background: #fff;
+  color: #2c1a0e;
+  cursor: pointer;
+}
+
+.quizChoiceBtn:hover {
+  border-color: #d98218;
+  background: #fff5d6;
+}
+
+.bSpeakBtn {
+  border: 2px solid var(--wood-mid);
+  background: #fff3cc;
+  color: var(--wood-dark);
+  font-family: var(--font);
+  font-size: 12.5px;
+  font-weight: 800;
+  padding: 5px 12px;
+  border-radius: 99px;
+  cursor: pointer;
+  margin: 4px auto 8px;
+  display: inline-block;
+}
+
 .rankingBox {
   display: grid;
   gap: 8px;

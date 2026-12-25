@@ -6,10 +6,14 @@ window.GAME_CONFIG = {
   // หากยังเว้นว่างไว้ เกมจะยังเล่นได้ปกติและแจ้งว่ายังไม่ได้เชื่อมต่อ Google Sheet
   GOOGLE_SCRIPT_URL: "https://script.google.com/macros/s/AKfycbxAY8zPnrcs1bjxd9WnMUY9KRM47W09c-KI2uCzo_uld9dqfelB8mtGUb2nkvyx3Orw/exec",
 
-  // ชื่อเกมและรายละเอียดบนเกียรติบัตร
+  // ชื่อเกมและรายละเอียดบนเกียรติบัตร (ปรับชื่อโรงเรียนและครูผู้สอนได้ที่นี่)
   GAME_TITLE: "นิราศภูเขาทอง: ล่องเรือผจญภัย",
   GAME_SUBTITLE: "ตามรอยวรรณคดีสุนทรภู่ 26 สถานที่สำคัญ",
   CERT_ORG: "สื่อการเรียนรู้วิชาภาษาไทย (วรรณคดีนิราศภูเขาทอง)",
+  SCHOOL_NAME: "กลุ่มสาระการเรียนรู้ภาษาไทย",
+  TEACHER_NAME: "ครูผู้สอนวิชาภาษาไทย",
+  TEACHER_TITLE: "ผู้รับรองผลการเรียนรู้",
+  SHOW_CERT_DATE: true,
 
   // ค่าพื้นฐานของเกมเพลย์
   INITIAL_LIFE: 5,

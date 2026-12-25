@@ -80,10 +80,50 @@
   let locked = false;
   let started = false;
   let gameEnded = false;
-  let selectedChoice = 0;
+  let selectedChoice = -1;
+  let currentShuffledChoices = [];
+  let currentCorrectIdx = 0;
+  let currentCardVerse = "";
   let studentInfo = { name: "", room: "", no: "" };
   let finalResult = null;
   let loopStarted = false;
+  const SAVE_KEY = "nirat_boat_save_v1";
+
+  function saveProgress() {
+    if (!started || gameEnded || !studentInfo.name) return;
+    try {
+      const payload = {
+        studentInfo,
+        playerX: Math.round(player.x),
+        score,
+        lotus,
+        totalLotusCollected,
+        life,
+        stagesDone: stages.map((s) => !!s.done),
+        stagesCorrect: stages.map((s) => !!s.correct),
+        lotusGot: lotusItems.map((it) => !!it.got),
+        chestsOpened: cardChests.map((c) => !!c.opened),
+        savedAt: Date.now(),
+      };
+      localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
+    } catch (_) {}
+  }
+
+  function clearSavedProgress() {
+    try {
+      localStorage.removeItem(SAVE_KEY);
+    } catch (_) {}
+  }
+
+  function loadSavedProgress() {
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (!raw) return null;
+      return JSON.parse(raw);
+    } catch (_) {
+      return null;
+    }
+  }
 
   // กระจายดอกบัว 72 ดอกตามแนวแม่น้ำ
   const lotusHeights = [
@@ -143,6 +183,7 @@
     document.getElementById("cardModalTitle").textContent =
       kind === "gold" ? `โชคดี! (${card.id})` : `ระวังเคราะห์! (${card.id})`;
     document.getElementById("cardModalVerse").textContent = card.verse;
+    currentCardVerse = card.verse;
     document.getElementById("cardModalDesc").textContent = card.text;
 
     const parts = [];
@@ -174,6 +215,7 @@
 
     window.GameAudio.playFx(kind === "gold" ? "win" : "bad");
     updateHud();
+    saveProgress();
     document.getElementById("cardModal").style.display = "flex";
   }
 
@@ -283,12 +325,21 @@
     choicesEl.innerHTML = "";
     selectedChoice = -1;
 
+    // สุ่มสลับลำดับตัวเลือก ก-ง ทุกครั้งที่เปิดคำถาม
+    const indexed = stage.choices.map((text, origIdx) => ({ text, isCorrect: origIdx === stage.ans }));
+    for (let i = indexed.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [indexed[i], indexed[j]] = [indexed[j], indexed[i]];
+    }
+    currentShuffledChoices = indexed;
+    currentCorrectIdx = indexed.findIndex((item) => item.isCorrect);
+
     const labels = ["ก. ", "ข. ", "ค. ", "ง. "];
-    stage.choices.forEach((choiceText, idx) => {
+    indexed.forEach((item, idx) => {
       const btn = document.createElement("button");
       btn.type = "button";
       btn.className = "choice";
-      btn.textContent = labels[idx] + choiceText;
+      btn.textContent = labels[idx] + item.text;
       btn.onclick = () => submitAnswer(idx, btn);
       choicesEl.appendChild(btn);
     });
@@ -312,11 +363,11 @@
     const allBtns = [...document.querySelectorAll(".choice")];
     allBtns.forEach((b) => (b.disabled = true));
 
-    const correctLabel = ["ก", "ข", "ค", "ง"][currentStage.ans];
-    const correctText = currentStage.choices[currentStage.ans];
+    const correctLabel = ["ก", "ข", "ค", "ง"][currentCorrectIdx];
+    const correctText = currentShuffledChoices[currentCorrectIdx] ? currentShuffledChoices[currentCorrectIdx].text : "";
     const fb = document.getElementById("answerFeedback");
 
-    if (idx === currentStage.ans) {
+    if (idx === currentCorrectIdx) {
       btn.classList.add("correct");
       score += CFG.SCORE_PER_STAGE;
       currentStage.correct = true;
@@ -326,7 +377,7 @@
       fb.innerHTML = `✅ ถูกต้อง! คำตอบคือ <b>${correctLabel}. ${correctText}</b>`;
     } else {
       btn.classList.add("wrong");
-      if (allBtns[currentStage.ans]) allBtns[currentStage.ans].classList.add("correct");
+      if (allBtns[currentCorrectIdx]) allBtns[currentCorrectIdx].classList.add("correct");
       life = CFG.ALLOW_GAME_OVER_ON_WRONG_ANSWER ? Math.max(0, life - 1) : Math.max(1, life - 1);
       window.GameAudio.playFx("bad");
       toast("ยังไม่ถูกนะ เสียชีวิต 1 ดวง");
@@ -337,12 +388,14 @@
     fb.style.display = "block";
     currentStage.done = true;
     updateHud();
+    saveProgress();
     const nextBtn = document.getElementById("nextBtn");
     nextBtn.style.display = "block";
     nextBtn.scrollIntoView({ behavior: "smooth", block: "nearest" });
   }
 
   document.getElementById("nextBtn").onclick = () => {
+    if (window.GameSpeech) window.GameSpeech.stop();
     document.getElementById("dialog").style.display = "none";
     locked = false;
     currentStage = null;
@@ -375,6 +428,8 @@
     if (gameEnded) return;
     gameEnded = true;
     started = false;
+    clearSavedProgress();
+    if (window.GameSpeech) window.GameSpeech.stop();
     window.GameAudio.stopBgm();
     if (reason === "completed") window.GameAudio.playFx("win");
 
@@ -448,6 +503,7 @@
           window.GameAudio.playFx("lotus");
           toast("เก็บดอกบัว +1 ดอก");
           updateHud();
+          saveProgress();
         }
       }
 
@@ -509,19 +565,60 @@
     const now = Date.now();
     ctx.clearRect(0, 0, W, H);
 
-    // พื้นหลังท้องฟ้าและแม่น้ำ
+    // พื้นหลังท้องฟ้าและแม่น้ำเปลี่ยนช่วงเวลาตามเส้นทางนิราศภูเขาทอง (เช้า -> กลางวัน -> เย็น -> รุ่งเช้าวันอุโบสถ)
+    const prog = Math.max(0, Math.min(1, player.x / Math.max(1, worldW - 220)));
+    let skyTop = "#6eb5ff";
+    let skyMid = "#ffd28c";
+    let waterTop = "#2b94bd";
+    let waterBot = "#075d85";
+    let sunColor = "rgba(255, 224, 112, 0.85)";
+    let sunYRatio = 0.42;
+
+    if (prog < 0.3) {
+      // ช่วงเช้า (วัดราชบูรณะ - บางโพธิ์)
+      skyTop = "#6eb5ff";
+      skyMid = "#ffe0a3";
+      waterTop = "#2e9cc4";
+      waterBot = "#09638c";
+      sunYRatio = 0.44;
+    } else if (prog < 0.62) {
+      // ช่วงกลางวัน (บ้านญวน - สามโคก)
+      skyTop = "#3aa0f2";
+      skyMid = "#b7e6ff";
+      waterTop = "#1f8eb8";
+      waterBot = "#06557a";
+      sunColor = "rgba(255, 245, 168, 0.9)";
+      sunYRatio = 0.24;
+    } else if (prog < 0.88) {
+      // ช่วงยามเย็นพระอาทิตย์ตก (บ้านงิ้ว - เกาะใหญ่ราชคราม - กรุงเก่า - วัดพระเมรุ)
+      skyTop = "#4f3b78";
+      skyMid = "#f2845c";
+      waterTop = "#7a4d6e";
+      waterBot = "#1a2b4c";
+      sunColor = "rgba(255, 128, 64, 0.9)";
+      sunYRatio = 0.48;
+    } else {
+      // รุ่งเช้าวันอุโบสถ (เจดีย์ภูเขาทอง)
+      skyTop = "#7d88d9";
+      skyMid = "#ffc4c4";
+      waterTop = "#3f8eb5";
+      waterBot = "#0e4d73";
+      sunColor = "rgba(255, 222, 130, 0.92)";
+      sunYRatio = 0.4;
+    }
+
     const sky = ctx.createLinearGradient(0, 0, 0, H);
-    sky.addColorStop(0, "#6eb5ff");
-    sky.addColorStop(0.47, "#ffd28c");
-    sky.addColorStop(0.52, "#2b94bd");
-    sky.addColorStop(1, "#075d85");
+    sky.addColorStop(0, skyTop);
+    sky.addColorStop(0.47, skyMid);
+    sky.addColorStop(0.52, waterTop);
+    sky.addColorStop(1, waterBot);
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, W, H);
 
     // ดวงอาทิตย์
-    ctx.fillStyle = "rgba(255, 212, 92, 0.8)";
+    ctx.fillStyle = sunColor;
     ctx.beginPath();
-    ctx.arc(460 - cam * 0.04, H * 0.45, 58, 0, Math.PI * 2);
+    ctx.arc(460 - cam * 0.04, H * sunYRatio, 58, 0, Math.PI * 2);
     ctx.fill();
 
     // เมฆ
@@ -790,9 +887,80 @@
   const closeCardBtn = document.getElementById("closeCardBtn");
   if (closeCardBtn) {
     closeCardBtn.onclick = () => {
+      if (window.GameSpeech) window.GameSpeech.stop();
       document.getElementById("cardModal").style.display = "none";
       locked = false;
       if (life <= 0) endGame("life_depleted");
+    };
+  }
+
+  // ปุ่มฟังเสียงอ่านบทกลอน (Web Speech API)
+  const speakVerseBtn = document.getElementById("speakVerseBtn");
+  if (speakVerseBtn) {
+    speakVerseBtn.onclick = () => {
+      if (!currentStage || !window.GameSpeech) return;
+      const ok = window.GameSpeech.speak(currentStage.verse, (st) => {
+        speakVerseBtn.textContent = st === "speaking" ? "⏹️ กำลังอ่าน..." : "🔊 ฟังบทกลอน";
+      });
+      if (!ok) toast("เบราว์เซอร์นี้ไม่รองรับเสียงอ่านอัตโนมัติ");
+    };
+  }
+  const speakCardBtn = document.getElementById("speakCardBtn");
+  if (speakCardBtn) {
+    speakCardBtn.onclick = () => {
+      if (!currentCardVerse || !window.GameSpeech) return;
+      const ok = window.GameSpeech.speak(currentCardVerse, (st) => {
+        speakCardBtn.textContent = st === "speaking" ? "⏹️ กำลังอ่าน..." : "🔊 ฟังคำประพันธ์";
+      });
+      if (!ok) toast("เบราว์เซอร์นี้ไม่รองรับเสียงอ่านอัตโนมัติ");
+    };
+  }
+
+  // ตรวจสอบเซฟค้างไว้ (Auto-Save)
+  const saved = loadSavedProgress();
+  if (saved && saved.studentInfo && saved.studentInfo.name) {
+    const doneNum = (saved.stagesDone || []).filter(Boolean).length;
+    const banner = document.getElementById("resumeBanner");
+    document.getElementById("resumeText").innerHTML =
+      `💾 พบข้อมูลที่เล่นค้างไว้: <b>${saved.studentInfo.name}</b> (${saved.studentInfo.room}) • ผ่านแล้ว ${doneNum}/${stages.length} ด่าน • คะแนน ${saved.score}`;
+    banner.style.display = "block";
+    document.getElementById("resumeBtn").onclick = () => {
+      studentInfo = saved.studentInfo;
+      player.x = saved.playerX || 150;
+      score = saved.score || 0;
+      lotus = saved.lotus || 0;
+      totalLotusCollected = saved.totalLotusCollected || 0;
+      life = Math.max(1, saved.life || CFG.INITIAL_LIFE);
+      if (Array.isArray(saved.stagesDone)) {
+        stages.forEach((s, i) => {
+          s.done = !!saved.stagesDone[i];
+          s.correct = !!(saved.stagesCorrect && saved.stagesCorrect[i]);
+        });
+      }
+      if (Array.isArray(saved.lotusGot)) {
+        lotusItems.forEach((it, i) => {
+          it.got = !!saved.lotusGot[i];
+        });
+      }
+      if (Array.isArray(saved.chestsOpened)) {
+        cardChests.forEach((c, i) => {
+          c.opened = !!saved.chestsOpened[i];
+        });
+      }
+      document.getElementById("start").style.display = "none";
+      started = true;
+      updateHud();
+      window.GameAudio.startBgm();
+      toast("กู้คืนความคืบหน้าเรียบร้อย!");
+      if (!loopStarted) {
+        loopStarted = true;
+        update();
+      }
+    };
+    document.getElementById("clearSaveBtn").onclick = () => {
+      clearSavedProgress();
+      banner.style.display = "none";
+      toast("ล้างข้อมูลค้างไว้แล้ว");
     };
   }
 

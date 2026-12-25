@@ -14,6 +14,81 @@
   let roomName = "ม.1/1";
   let timerSeconds = 0;
   let timerInterval = null;
+  const BOARD_SAVE_KEY = "nirat_board_save_v1";
+
+  function saveBoardState() {
+    if (!players.length || gameEnded) return;
+    try {
+      localStorage.setItem(
+        BOARD_SAVE_KEY,
+        JSON.stringify({ players, ownership, turnIdx, hasRolled, roomName, timerSeconds, savedAt: Date.now() }),
+      );
+    } catch (_) {}
+  }
+
+  function clearBoardSave() {
+    try {
+      localStorage.removeItem(BOARD_SAVE_KEY);
+    } catch (_) {}
+  }
+
+  function loadBoardSave() {
+    try {
+      const raw = localStorage.getItem(BOARD_SAVE_KEY);
+      return raw ? JSON.parse(raw) : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function findStageQuestion(deedName) {
+    const stages = window.GAME_STAGES || [];
+    if (!stages.length) return null;
+    const key = String(deedName || "").replace(/\s+/g, "");
+    const exact = stages.find((s) => s.name.replace(/\s+/g, "").includes(key) || key.includes(s.name.replace(/\s+/g, "")));
+    return exact || stages[Math.floor(Math.random() * stages.length)];
+  }
+
+  function openLiteratureQuizModal(stage, titleText, rewardLabel, onResult) {
+    const indexed = stage.choices.map((text, idx) => ({ text, isCorrect: idx === stage.ans }));
+    for (let i = indexed.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [indexed[i], indexed[j]] = [indexed[j], indexed[i]];
+    }
+    const labels = ["ก. ", "ข. ", "ค. ", "ง. "];
+    const card = document.getElementById("actionModalCard");
+    card.className = "bModal";
+    document.getElementById("actionTag").textContent = `📚 คำถามวรรณคดี (${rewardLabel})`;
+    document.getElementById("actionTitle").textContent = titleText;
+    const body = document.getElementById("actionBody");
+    body.innerHTML = `
+      <div class="cardVerse">${stage.verse.replace(/\n/g, "<br>")}</div>
+      <div style="text-align:center;"><button type="button" id="bQuizSpeakBtn" class="bSpeakBtn">🔊 ฟังเสียงอ่านบทกลอน</button></div>
+      <p style="margin:6px 0;"><b>คำถาม:</b> ${stage.q}</p>
+      <div class="quizChoiceList" id="bQuizChoices"></div>
+    `;
+    document.getElementById("actionButtons").innerHTML = "";
+    const speakBtn = document.getElementById("bQuizSpeakBtn");
+    if (speakBtn) {
+      speakBtn.onclick = () => {
+        if (window.GameSpeech) window.GameSpeech.speak(stage.verse);
+      };
+    }
+    const list = document.getElementById("bQuizChoices");
+    indexed.forEach((item, idx) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "quizChoiceBtn";
+      btn.textContent = labels[idx] + item.text;
+      btn.onclick = () => {
+        if (window.GameSpeech) window.GameSpeech.stop();
+        document.getElementById("actionModal").style.display = "none";
+        onResult(item.isCorrect, indexed.find((x) => x.isCorrect).text);
+      };
+      list.appendChild(btn);
+    });
+    document.getElementById("actionModal").style.display = "flex";
+  }
 
   // คำนวณตำแหน่ง (row, col) บนตาราง 9x9 ทวนเข็มนาฬิกาเริ่มจากมุมขวาล่าง (9,9)
   function getGridPos(index) {
@@ -450,6 +525,51 @@
         }
 
         const buyArt = getDeedCardImg(d.id);
+        const discountBuy = Math.round(d.buy * 0.7);
+        const stageQ = findStageQuestion(d.name);
+        const buyButtons = [
+          {
+            label: `ซื้อเต็มราคา (-${fmt(d.buy)}฿)`,
+            cls: "bBtnPrimary",
+            disabled: p.money < d.buy,
+            onClick: () => {
+              p.money -= d.buy;
+              ownership[d.id] = { ownerIdx: pIdx, houses: 0 };
+              addLog(`📜 <b>${p.name}</b> ซื้อโฉนด ${d.name} (${fmt(d.buy)}฿)`);
+              window.GameAudio.playFx("ok");
+              finishLanding();
+            },
+          },
+        ];
+        if (stageQ && p.money >= discountBuy) {
+          buyButtons.push({
+            label: `📚 ตอบคำถามลด 30% (${fmt(discountBuy)}฿)`,
+            cls: "bBtnSecondary",
+            onClick: () => {
+              openLiteratureQuizModal(stageQ, `ตอบคำถามชิงส่วนลด: ${d.name}`, "ลดราคา 30%", (isOk, ansText) => {
+                if (isOk) {
+                  p.money -= discountBuy;
+                  ownership[d.id] = { ownerIdx: pIdx, houses: 0 };
+                  addLog(`✅ <b>${p.name}</b> ตอบถูก! ซื้อโฉนด ${d.name} ลด 30% เหลือ ${fmt(discountBuy)}฿`);
+                  window.GameAudio.playFx("win");
+                } else {
+                  addLog(`❌ <b>${p.name}</b> ตอบผิด (เฉลย: ${ansText}) ไม่ได้รับส่วนลด`);
+                  window.GameAudio.playFx("bad");
+                }
+                finishLanding();
+              });
+            },
+          });
+        }
+        buyButtons.push({
+          label: "ไม่ซื้อ / ผ่าน",
+          cls: "bBtnGhost",
+          onClick: () => {
+            addLog(`➡️ <b>${p.name}</b> ไม่ซื้อโฉนด ${d.name}`);
+            finishLanding();
+          },
+        });
+
         openActionModal({
           tag: `โฉนดหมายเลข ${d.id}`,
           title: `ถึง ${d.name} (ที่ดินว่าง)`,
@@ -457,28 +577,7 @@
             <div class="cardVisual"><img class="realCardImg" src="${buyArt}" alt="โฉนด ${d.name}" /></div>
             <p style="text-align:center;margin:8px 0 0;">คุณต้องการซื้อโฉนดนี้หรือไม่? (เงินคงเหลือ: <b>${fmt(p.money)} บาท</b>)</p>
           `,
-          buttons: [
-            {
-              label: `ซื้อที่ดิน (-${fmt(d.buy)}฿)`,
-              cls: "bBtnPrimary",
-              disabled: p.money < d.buy,
-              onClick: () => {
-                p.money -= d.buy;
-                ownership[d.id] = { ownerIdx: pIdx, houses: 0 };
-                addLog(`📜 <b>${p.name}</b> ซื้อโฉนด ${d.name} (${fmt(d.buy)}฿)`);
-                window.GameAudio.playFx("ok");
-                finishLanding();
-              },
-            },
-            {
-              label: "ไม่ซื้อ / ผ่าน",
-              cls: "bBtnGhost",
-              onClick: () => {
-                addLog(`➡️ <b>${p.name}</b> ไม่ซื้อโฉนด ${d.name}`);
-                finishLanding();
-              },
-            },
-          ],
+          buttons: buyButtons,
         });
         return;
       }
@@ -524,14 +623,54 @@
         return;
       }
 
-      // 3) ที่ดินของคนอื่น -> จ่ายค่าเช่าอัตโนมัติ
+      // 3) ที่ดินของคนอื่น -> เลือกตอบคำถามลดค่าเช่า 50% หรือจ่ายเต็ม (บอทจ่ายอัตโนมัติ)
       const owner = players[own.ownerIdx];
       const rent = d.rent[own.houses];
-      p.money -= rent;
-      if (!owner.bankrupt) owner.money += rent;
-      addLog(`💸 <b>${p.name}</b> จ่ายค่าเช่า ${d.name} ให้ <b>${owner.name}</b> จำนวน ${fmt(rent)} บาท`);
-      window.GameAudio.playFx("bad");
-      finishLanding();
+      const halfRent = Math.round(rent / 2);
+      const payRentNow = (amount, note) => {
+        p.money -= amount;
+        if (!owner.bankrupt) owner.money += amount;
+        addLog(`💸 <b>${p.name}</b> ${note} ${d.name} ให้ <b>${owner.name}</b> จำนวน ${fmt(amount)} บาท`);
+        window.GameAudio.playFx("bad");
+        finishLanding();
+      };
+
+      const rentStageQ = findStageQuestion(d.name);
+      if (p.isBot || !rentStageQ) {
+        payRentNow(rent, "จ่ายค่าเช่า");
+        return;
+      }
+
+      openActionModal({
+        tag: `ที่ดินของ ${owner.name}`,
+        title: `ต้องจ่ายค่าเช่า ${d.name}`,
+        body: `
+          <div class="cardVisual"><img class="realCardImg" src="${getDeedCardImg(d.id)}" alt="โฉนด ${d.name}" /></div>
+          <p style="text-align:center;">ค่าเช่าปกติ <b>${fmt(rent)} บาท</b> (บ้าน ${own.houses} หลัง)<br>ตอบคำถามวรรณคดีถูก <b>ลดค่าเช่าเหลือ 50% (${fmt(halfRent)} บาท)</b>!</p>
+        `,
+        buttons: [
+          {
+            label: `📚 ตอบคำถามลดค่าเช่า 50% (${fmt(halfRent)}฿)`,
+            cls: "bBtnSecondary",
+            onClick: () => {
+              openLiteratureQuizModal(rentStageQ, `ตอบคำถามลดค่าเช่า: ${d.name}`, "ลดค่าเช่า 50%", (isOk, ansText) => {
+                if (isOk) {
+                  window.GameAudio.playFx("win");
+                  payRentNow(halfRent, "ตอบถูก! จ่ายค่าเช่าครึ่งราคา");
+                } else {
+                  addLog(`❌ <b>${p.name}</b> ตอบผิด (เฉลย: ${ansText}) จ่ายค่าเช่าเต็มจำนวน`);
+                  payRentNow(rent, "จ่ายค่าเช่าเต็มจำนวน");
+                }
+              });
+            },
+          },
+          {
+            label: `จ่ายเต็มจำนวน (-${fmt(rent)}฿)`,
+            cls: "bBtnWarn",
+            onClick: () => payRentNow(rent, "จ่ายค่าเช่า"),
+          },
+        ],
+      });
     }
   }
 
@@ -598,10 +737,26 @@
           <img class="realCardImg miniBack" src="${cardBackUri}" alt="ปกการ์ด" />
           <img class="realCardImg" src="${cardFrontUri}" alt="หน้าการ์ด ${card.id}" />
         </div>
-        <p style="text-align:center;margin:6px 0 0;"><b>ผลในเกม: ${card.text}</b></p>
+        <div style="text-align:center;"><button type="button" id="bCardSpeakBtn" class="bSpeakBtn">🔊 ฟังเสียงอ่านคำประพันธ์</button></div>
+        <p style="text-align:center;margin:4px 0 0;"><b>ผลในเกม: ${card.text}</b></p>
       `,
-      buttons: [{ label: "รับผลการ์ด", cls: "bBtnPrimary", onClick: applyEffect }],
+      buttons: [
+        {
+          label: "รับผลการ์ด",
+          cls: "bBtnPrimary",
+          onClick: () => {
+            if (window.GameSpeech) window.GameSpeech.stop();
+            applyEffect();
+          },
+        },
+      ],
     });
+    const spBtn = document.getElementById("bCardSpeakBtn");
+    if (spBtn) {
+      spBtn.onclick = () => {
+        if (window.GameSpeech) window.GameSpeech.speak(`${card.verse} ${card.text}`);
+      };
+    }
   }
 
   function rollDice() {
@@ -650,6 +805,7 @@
     }
 
     renderBoardState();
+    saveBoardState();
     if (cur.isBot) {
       setTimeout(rollDice, 700);
     }
@@ -658,6 +814,7 @@
   function finishGame(reason = "manual") {
     if (gameEnded) return;
     gameEnded = true;
+    clearBoardSave();
     if (timerInterval) clearInterval(timerInterval);
     window.GameAudio.playFx("win");
 
@@ -914,6 +1071,87 @@
     savedView = localStorage.getItem("nirat_board_view") || "2d";
   } catch (_) {}
   setViewMode(savedView);
+
+  // กติกา 3 ภาษา (ไทย / English / 中文) อิงจากชุดบอร์ดเกมนวัตกรรม
+  const RULES_I18N = {
+    th: {
+      title: "📖 กติกาบอร์ดเกมเศรษฐีนิราศภูเขาทอง",
+      items: [
+        "เล่นได้ 2–5 คน (เลือกเป็นคนหรือบอท AI ได้) แจกเงินเริ่มต้นคนละ <b>10,000 บาท</b>",
+        "ผลัดกันทอยลูกเต๋าเดินทวนเข็มนาฬิกาตั้งแต่ <b>วัดราชบูรณะ (Start)</b> → <b>วังหลวง (1)</b> จนครบ <b>เจดีย์ภูเขาทอง (24)</b>",
+        "เดินผ่านจุด Start รับเบี้ยเลี้ยงรอบละ <b>+1,000 บาท</b>",
+        "ตกช่องที่ดินว่างสามารถซื้อโฉนด หรือ <b>ตอบคำถามวรรณคดีรับส่วนลด 30%</b> • ตกช่องคนอื่นสามารถ <b>ตอบคำถามลดค่าเช่า 50%</b> ได้",
+        "ตกช่องสีทองจั่ว <b>การ์ดสมถวิล ยินดีชุลีกร (25 ใบ)</b> • ตกช่องสีดำจั่ว <b>การ์ดตกอับ อัปประมาณ (25 ใบ)</b>",
+        "หากเงินไม่พอ สามารถแตะโฉนดด้านขวาเพื่อขายบ้าน/ขายที่ดินฉุกเฉินครึ่งราคาได้ หากหมดตัวจะถือว่า <b>ล้มละลาย</b>",
+        "ผู้เล่นที่เหลือคนสุดท้าย หรือมีทรัพย์สินรวมสูงสุดเมื่อหมดเวลาเป็นผู้ชนะ และบันทึกผลลง Google Sheet อัตโนมัติ",
+      ],
+    },
+    en: {
+      title: "📖 Game Rules — Nirat Phukhao Thong Board Game",
+      items: [
+        "Supports 2–5 players (Human or AI Bots). Each player starts with <b>10,000 Baht</b>.",
+        "Take turns rolling the dice counter-clockwise from <b>Start (Wat Ratchaburana)</b> through all 24 historical landmarks to <b>Phukhao Thong Pagoda (24)</b>.",
+        "Passing Start awards a <b>+1,000 Baht</b> allowance.",
+        "Land on unowned deeds to buy, or <b>answer a literature quiz for 30% OFF</b>! Land on opponent deeds to pay rent or <b>answer a quiz for 50% OFF rent</b>.",
+        "Gold tiles draw a <b>Lucky Card (25 cards)</b>; Black tiles draw a <b>Trouble Card (25 cards)</b>.",
+        "Sell houses or emergency-sell land at half price from the sidebar when low on cash. Running out of assets leads to bankruptcy.",
+        "Last player standing or highest total net worth when time expires wins, with automatic Google Sheets logging.",
+      ],
+    },
+    zh: {
+      title: "📖 游戏规则 — 金山寺游记大富翁",
+      items: [
+        "支持 2–5 名玩家（真人或 AI 机器人），每位玩家初始资金为 <b>10,000 泰铢</b>。",
+        "轮流掷骰子逆时针前进，从 <b>起点（拉差布拉纳寺）</b> 经过 24 处历史名胜直至 <b>金山寺佛塔 (24)</b>。",
+        "每次经过起点可领取 <b>+1,000 泰铢</b> 旅费补贴。",
+        "停在空地可购买地契，或 <b>回答文学问题享 7 折优惠</b>；停在他人地契可支付租金或 <b>答题享租金半价</b>。",
+        "金色格抽取 <b>顺心如意幸运卡（25 张）</b>；黑色格抽取 <b>厄运考验卡（25 张）</b>。",
+        "资金不足时可在侧边栏出售房屋或半价紧急出售土地，无资产清偿即破产。",
+        "最后存活者或时间结束时总资产最高者获胜，成绩自动保存至 Google Sheets。",
+      ],
+    },
+  };
+
+  function renderRulesLang(lang) {
+    const data = RULES_I18N[lang] || RULES_I18N.th;
+    document.getElementById("rulesTitle").textContent = data.title;
+    document.getElementById("rulesList").innerHTML = data.items.map((t) => `<li>${t}</li>`).join("");
+    document.querySelectorAll("#rulesLangTabs .langTab").forEach((b) => {
+      b.classList.toggle("active", b.dataset.lang === lang);
+    });
+  }
+
+  document.querySelectorAll("#rulesLangTabs .langTab").forEach((btn) => {
+    btn.onclick = () => renderRulesLang(btn.dataset.lang);
+  });
+  renderRulesLang("th");
+
+  // ตรวจสอบเซฟค้างไว้ของบอร์ดเกม
+  const savedBoard = loadBoardSave();
+  if (savedBoard && Array.isArray(savedBoard.players) && savedBoard.players.length >= 2) {
+    const bBanner = document.getElementById("boardResumeBanner");
+    document.getElementById("boardResumeText").innerHTML =
+      `💾 พบเกมที่เล่นค้างไว้ (${savedBoard.players.length} คน • ห้อง ${savedBoard.roomName || "-"})`;
+    bBanner.style.display = "block";
+    document.getElementById("boardResumeBtn").onclick = () => {
+      players = savedBoard.players;
+      ownership = savedBoard.ownership || {};
+      turnIdx = savedBoard.turnIdx || 0;
+      hasRolled = !!savedBoard.hasRolled;
+      roomName = savedBoard.roomName || "-";
+      busy = false;
+      gameEnded = false;
+      document.getElementById("setupModal").style.display = "none";
+      document.getElementById("logBox").innerHTML = "";
+      addLog("💾 กู้คืนเกมที่เล่นค้างไว้เรียบร้อย!");
+      if (savedBoard.timerSeconds > 0) startTimer(Math.ceil(savedBoard.timerSeconds / 60));
+      renderBoardState();
+    };
+    document.getElementById("boardClearSaveBtn").onclick = () => {
+      clearBoardSave();
+      bBanner.style.display = "none";
+    };
+  }
 
   buildBoard();
   renderPlayerSetupInputs();

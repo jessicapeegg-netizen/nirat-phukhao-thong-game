@@ -8,47 +8,60 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/hub.css?v=20261225-6" />
+  <link rel="stylesheet" href="css/hub.css?v=20261225-12" />
 </head>
 <body>
   <div class="hubWrap">
+    <!-- แถบเครื่องมือด้านบน: เปลี่ยน 3 ภาษา + Leaderboard + QR Code -->
+    <nav class="hubTopBar">
+      <div class="hubLangGroup" role="group" aria-label="เลือกภาษา">
+        <button type="button" class="hubLangBtn active" data-lang="th">🇹🇭 ไทย</button>
+        <button type="button" class="hubLangBtn" data-lang="en">🇬🇧 EN</button>
+        <button type="button" class="hubLangBtn" data-lang="zh">🇨🇳 中文</button>
+      </div>
+      <div class="hubToolBtns">
+        <button type="button" class="hubToolBtn" id="openLeaderboardBtn">🏆 ตารางอันดับ</button>
+        <button type="button" class="hubToolBtn" id="openQrBtn">📱 QR Code หน้าห้อง</button>
+      </div>
+    </nav>
+
     <header class="hubHero">
-      <div class="hubBadge">🪷 นวัตกรรมสื่อการเรียนรู้วรรณคดีไทย 2-in-1 🪷</div>
-      <h1>นิราศภูเขาทอง</h1>
-      <p>เลือกโหมดการเรียนรู้ตามรอยเส้นทางสุนทรภู่ (วัดราชบูรณะ → เจดีย์ภูเขาทอง) รองรับทั้งคอมพิวเตอร์ แท็บเล็ต และมือถือ พร้อมบันทึกผลลง Google Sheets อัตโนมัติ</p>
+      <div class="hubBadge" id="hubBadge">🪷 นวัตกรรมสื่อการเรียนรู้วรรณคดีไทย 2-in-1 🪷</div>
+      <h1 id="hubTitle">นิราศภูเขาทอง</h1>
+      <p id="hubSubtitle">เลือกโหมดการเรียนรู้ตามรอยเส้นทางสุนทรภู่ (วัดราชบูรณะ → เจดีย์ภูเขาทอง) รองรับทั้งคอมพิวเตอร์ แท็บเล็ต และมือถือ พร้อมบันทึกผลลง Google Sheets อัตโนมัติ</p>
     </header>
 
     <main class="modeGrid">
       <!-- โหมดที่ 1: เกมล่องเรือ 2D -->
       <a href="boat.html" class="modeCard modeBoat">
         <div class="modeIcon">🚣‍♂️</div>
-        <div class="modePill">เล่นเดี่ยว • เก็บคะแนน + เกียรติบัตร</div>
-        <h2>โหมดที่ 1: เกมล่องเรือผจญภัย</h2>
-        <p class="modeDesc">
+        <div class="modePill" id="m1Pill">เล่นเดี่ยว • เก็บคะแนน + เกียรติบัตร</div>
+        <h2 id="m1Title">โหมดที่ 1: เกมล่องเรือผจญภัย</h2>
+        <p class="modeDesc" id="m1Desc">
           บังคับเรือล่องแม่น้ำเจ้าพระยาครบ <b>26 สถานที่</b> ตามลำดับกระดาน ตอบคำถามวรรณคดี เก็บดอกบัวแลกชีวิต และเปิดหีบ <b>การ์ดทอง / การ์ดดำ</b> ระหว่างทาง
         </p>
-        <ul class="modeFeatures">
-          <li>✅ 26 ด่านคำถาม (คะแนนเต็ม 520)</li>
-          <li>✅ หีบการ์ดสมถวิล (25 ใบ) & การ์ดตกอับ (25 ใบ)</li>
-          <li>✅ ดาวน์โหลดเกียรติบัตร JPG + บันทึก Google Sheets</li>
+        <ul class="modeFeatures" id="m1Features">
+          <li>✅ 26 ด่านคำถามสุ่มตัวเลือก + 🔊 ฟังเสียงอ่านบทกลอน</li>
+          <li>✅ ฉากเปลี่ยนช่วงเวลาเช้า–กลางวัน–เย็น–รุ่งเช้า + เซฟอัตโนมัติ</li>
+          <li>✅ เกียรติบัตรทางการ (JPG) + บันทึกคะแนน Google Sheets</li>
         </ul>
-        <span class="modeCta">เข้าเล่นโหมดล่องเรือ ➜</span>
+        <span class="modeCta" id="m1Cta">เข้าเล่นโหมดล่องเรือ ➜</span>
       </a>
 
       <!-- โหมดที่ 2: บอร์ดเกมเศรษฐี -->
       <a href="board.html" class="modeCard modeBoard">
         <img class="modeCover" src="assets/board/cover.jpg" alt="ปกบอร์ดเกมนิราศภูเขาทอง" />
-        <div class="modePill">เล่นกลุ่ม 2–5 คน หรือแข่งกับบอท AI</div>
-        <h2>โหมดที่ 2: บอร์ดเกมเศรษฐีนิราศภูเขาทอง</h2>
-        <p class="modeDesc">
-          ทอยลูกเต๋าเดินรอบกระดาน <b>32 ช่อง</b> ซื้อโฉนดที่ดินจริง <b>24 แห่ง</b> สร้างบ้าน 1–4 หลัง เก็บค่าเช่า จั่วการ์ดทอง/การ์ดดำ และชิงความเป็นเศรษฐีวรรณคดี
+        <div class="modePill" id="m2Pill">เล่นกลุ่ม 2–5 คน หรือแข่งกับบอท AI</div>
+        <h2 id="m2Title">โหมดที่ 2: บอร์ดเกมเศรษฐีนิราศภูเขาทอง</h2>
+        <p class="modeDesc" id="m2Desc">
+          ทอยลูกเต๋าเดินรอบกระดาน <b>32 ช่อง</b> พร้อมภาพสมจริง โฉนด <b>24 แห่ง</b> การ์ดทอง/การ์ดดำ 50 ใบ และ <b>ตอบคำถามวรรณคดีรับส่วนลดซื้อที่ดิน 30% / ลดค่าเช่า 50%</b>
         </p>
-        <ul class="modeFeatures">
-          <li>✅ โฉนดจริง 24 แห่ง (วังหลวง 1 – เจดีย์ภูเขาทอง 24)</li>
-          <li>✅ ระบบนายธนาคารคำนวณเงิน-ค่าเช่าอัตโนมัติ</li>
-          <li>✅ รองรับเล่นกับเพื่อน 2–5 คน, บอท AI และจับเวลา</li>
+        <ul class="modeFeatures" id="m2Features">
+          <li>✅ มุมมอง 2D / 3D หมุนอิสระ / Top View 3 คอลัมน์</li>
+          <li>✅ กติกา 3 ภาษา (ไทย / EN / 中文) + เซฟเกมอัตโนมัติ</li>
+          <li>✅ นายธนาคารอัตโนมัติ + บันทึกผู้ชนะลง Google Sheets</li>
         </ul>
-        <span class="modeCta">เข้าเล่นโหมดบอร์ดเกม ➜</span>
+        <span class="modeCta" id="m2Cta">เข้าเล่นโหมดบอร์ดเกม ➜</span>
       </a>
     </main>
 
@@ -58,5 +71,46 @@
       <span>📱 รองรับ Desktop / iPad / iPhone / Android</span>
     </footer>
   </div>
+
+  <!-- หน้าต่างตารางอันดับ (Leaderboard) -->
+  <div class="hubModalOverlay" id="leaderboardModal" style="display:none;">
+    <div class="hubModal">
+      <div class="hubModalHead">
+        <h2>🏆 ตารางอันดับคะแนน (Top 10)</h2>
+        <button type="button" class="hubCloseBtn" id="closeLeaderboardBtn">✕</button>
+      </div>
+      <div class="lbFilters">
+        <select id="lbModeFilter">
+          <option value="boat">🚣 โหมดล่องเรือผจญภัย</option>
+          <option value="board">🎲 โหมดบอร์ดเกมเศรษฐี</option>
+        </select>
+        <select id="lbRoomFilter">
+          <option value="all">ทุกห้องเรียน</option>
+        </select>
+        <button type="button" class="hubRefreshBtn" id="refreshLbBtn">🔄 รีเฟรช</button>
+      </div>
+      <div id="lbBody" class="lbBody">กำลังโหลดข้อมูล...</div>
+    </div>
+  </div>
+
+  <!-- หน้าต่าง QR Code สำหรับฉายหน้าห้องเรียน -->
+  <div class="hubModalOverlay" id="qrModal" style="display:none;">
+    <div class="hubModal qrModalCard">
+      <div class="hubModalHead">
+        <h2>📱 สแกน QR Code เข้าเล่นเกม</h2>
+        <button type="button" class="hubCloseBtn" id="closeQrBtn">✕</button>
+      </div>
+      <p class="qrSub">เปิดฉายบนจอโปรเจกเตอร์เพื่อให้นักเรียนสแกนเข้าเล่นพร้อมกันได้ทันที</p>
+      <div class="qrImgWrap">
+        <img id="qrImg" alt="QR Code สำหรับเข้าเล่นเกม" />
+      </div>
+      <div class="qrUrlText" id="qrUrlText"></div>
+      <button type="button" class="hubCopyBtn" id="copyUrlBtn">📋 คัดลอกลิงก์เกม</button>
+    </div>
+  </div>
+
+  <script src="js/config.js?v=20261225-12"></script>
+  <script src="js/sheets.js?v=20261225-12"></script>
+  <script src="js/hub.js?v=20261225-12"></script>
 </body>
 </html>

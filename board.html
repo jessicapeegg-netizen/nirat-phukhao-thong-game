@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/board.css?v=20261225-11" />
+  <link rel="stylesheet" href="css/board.css?v=20261225-12" />
 </head>
 <body>
   <div class="boardApp">
@@ -85,6 +85,13 @@
     <div class="bModal setupCard">
       <h2>🎲 ตั้งค่าบอร์ดเกมเศรษฐีนิราศภูเขาทอง</h2>
       <p class="bSub">เงินเริ่มต้นคนละ <b>10,000 บาท</b> • โฉนด 24 แห่ง • การ์ดทอง 25 ใบ • การ์ดดำ 25 ใบ</p>
+      <div id="boardResumeBanner" class="boardResumeBanner" style="display:none;">
+        <div id="boardResumeText"></div>
+        <div class="bModalActions" style="margin-top:8px;">
+          <button id="boardResumeBtn" type="button" class="bBtn bBtnSecondary">▶️ เล่นต่อจากเกมเดิม</button>
+          <button id="boardClearSaveBtn" type="button" class="bBtn bBtnGhost">ล้างเซฟเดิม</button>
+        </div>
+      </div>
       <div class="setupRow">
         <label>จำนวนผู้เล่น
           <select id="playerCount">
@@ -124,20 +131,17 @@
     </div>
   </div>
 
-  <!-- หน้าต่างกติกา -->
+  <!-- หน้าต่างกติกา (รองรับ 3 ภาษา ไทย / English / 中文) -->
   <div class="bOverlay" id="rulesModal" style="display:none;">
     <div class="bModal rulesCard">
-      <h2>📖 กติกาบอร์ดเกมเศรษฐีนิราศภูเขาทอง</h2>
-      <ol class="rulesList">
-        <li>เล่นได้ 2–5 คน (เลือกเป็นคนหรือบอท AI ได้) แจกเงินเริ่มต้นคนละ <b>10,000 บาท</b></li>
-        <li>ผลัดกันทอยลูกเต๋าเดินทวนเข็มนาฬิกาตั้งแต่ <b>วัดราชบูรณะ (Start)</b> → <b>วังหลวง (1)</b> จนครบ <b>เจดีย์ภูเขาทอง (24)</b></li>
-        <li>เดินผ่านจุด Start รับเงินเบี้ยเลี้ยงรอบละ <b>+1,000 บาท</b></li>
-        <li>ตกช่องที่ดินว่างสามารถ <b>ซื้อโฉนด</b> ได้ • ตกช่องที่ดินตัวเองสามารถ <b>สร้างบ้าน (สูงสุด 4 หลัง)</b> หรือขายที่ดินได้ • ตกช่องคนอื่นต้อง <b>จ่ายค่าเช่าตามโฉนด</b></li>
-        <li>ตกช่องสีทองจั่ว <b>การ์ดสมถวิล ยินดีชุลีกร (25 ใบ)</b> • ตกช่องสีดำจั่ว <b>การ์ดตกอับ อัปประมาณ (25 ใบ)</b></li>
-        <li>หากเงินไม่พอ สามารถกดขายบ้านหรือขายที่ดินฉุกเฉิน (ได้ครึ่งราคา) จากแถบด้านข้างได้ หากไม่มีทรัพย์สินเหลือจะถือว่า <b>ล้มละลาย</b></li>
-        <li>ผู้เล่นที่เหลือคนสุดท้าย หรือมี <b>ทรัพย์สินรวมสูงสุด</b> เมื่อหมดเวลาจะเป็นผู้ชนะ และระบบจะบันทึกผลลง Google Sheet อัตโนมัติ</li>
-      </ol>
-      <button id="closeRulesBtn" type="button" class="bBtn bBtnPrimary">ปิดกติกา</button>
+      <div class="langTabs" id="rulesLangTabs">
+        <button type="button" class="langTab active" data-lang="th">🇹🇭 ไทย</button>
+        <button type="button" class="langTab" data-lang="en">🇬🇧 English</button>
+        <button type="button" class="langTab" data-lang="zh">🇨🇳 中文</button>
+      </div>
+      <h2 id="rulesTitle">📖 กติกาบอร์ดเกมเศรษฐีนิราศภูเขาทอง</h2>
+      <ol class="rulesList" id="rulesList"></ol>
+      <button id="closeRulesBtn" type="button" class="bBtn bBtnPrimary">ปิดกติกา / Close</button>
     </div>
   </div>
 
@@ -154,11 +158,13 @@
     </div>
   </div>
 
-  <script src="js/config.js?v=20261225-6"></script>
-  <script src="js/cards-data.js?v=20261225-6"></script>
-  <script src="js/artwork.js?v=20261225-6"></script>
-  <script src="js/audio.js?v=20261225-6"></script>
-  <script src="js/sheets.js?v=20261225-6"></script>
-  <script src="js/board-game.js?v=20261225-10"></script>
+  <script src="js/config.js?v=20261225-12"></script>
+  <script src="js/stages.js?v=20261225-12"></script>
+  <script src="js/cards-data.js?v=20261225-12"></script>
+  <script src="js/artwork.js?v=20261225-12"></script>
+  <script src="js/audio.js?v=20261225-12"></script>
+  <script src="js/speech.js?v=20261225-12"></script>
+  <script src="js/sheets.js?v=20261225-12"></script>
+  <script src="js/board-game.js?v=20261225-12"></script>
 </body>
 </html>

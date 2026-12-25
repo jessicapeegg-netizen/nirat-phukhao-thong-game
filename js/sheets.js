@@ -64,9 +64,30 @@ window.GameSheets = (() => {
     return submitResult(lastPayload, onStatus);
   }
 
+  async function fetchLeaderboard() {
+    const url = (window.GAME_CONFIG && window.GAME_CONFIG.GOOGLE_SCRIPT_URL || "").trim();
+    if (!url) return { ok: false, reason: "unconfigured", rows: [] };
+    try {
+      const sep = url.includes("?") ? "&" : "?";
+      const res = await fetch(`${url}${sep}action=leaderboard&t=${Date.now()}`, {
+        method: "GET",
+        redirect: "follow",
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const data = await res.json();
+      if (!data.rows || !Array.isArray(data.rows)) {
+        return { ok: false, reason: "need_redeploy", rows: [] };
+      }
+      return { ok: true, rows: data.rows };
+    } catch (err) {
+      return { ok: false, reason: "error", error: err, rows: [] };
+    }
+  }
+
   return {
     submitResult,
     retryLast,
+    fetchLeaderboard,
     isSubmitted: () => lastSubmitted,
   };
 })();
