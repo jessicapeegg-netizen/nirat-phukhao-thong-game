@@ -9,6 +9,10 @@
   --ok: #2e8b47;
   --bad: #c9382b;
   --font: "Noto Sans Thai", "Tahoma", sans-serif;
+  --sat: env(safe-area-inset-top, 0px);
+  --sar: env(safe-area-inset-right, 0px);
+  --sab: env(safe-area-inset-bottom, 0px);
+  --sal: env(safe-area-inset-left, 0px);
 }
 
 * {
@@ -28,6 +32,7 @@ body {
   color: #2c1a0e;
   user-select: none;
   touch-action: manipulation;
+  overscroll-behavior: none;
 }
 
 #game {
@@ -44,15 +49,17 @@ body {
   height: 100%;
 }
 
-/* แถบสถานะด้านบน */
+/* =========================
+   แถบสถานะด้านบน (Desktop ค่าเริ่มต้น)
+   ========================= */
 .topbar {
   position: absolute;
-  top: 10px;
-  left: 12px;
-  right: 12px;
+  top: calc(10px + var(--sat));
+  left: calc(12px + var(--sal));
+  right: calc(12px + var(--sar));
   display: flex;
   align-items: center;
-  gap: 10px;
+  gap: clamp(6px, 1vw, 10px);
   z-index: 20;
   pointer-events: none;
 }
@@ -69,20 +76,23 @@ body {
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
   display: flex;
   flex-direction: column;
-  min-width: 96px;
+  min-width: 92px;
+  flex-shrink: 0;
 }
 
 .status span {
-  font-size: 12px;
+  font-size: clamp(10.5px, 1.1vw, 12px);
   font-weight: 700;
   color: var(--wood-mid);
+  white-space: nowrap;
 }
 
 .status .big {
-  font-size: 18px;
+  font-size: clamp(14px, 1.5vw, 18px);
   font-weight: 800;
   color: var(--wood-dark);
   line-height: 1.25;
+  white-space: nowrap;
 }
 
 .title {
@@ -90,26 +100,29 @@ body {
   text-align: center;
   background: linear-gradient(180deg, #6b3b15, #4d2a10);
   color: var(--gold);
-  padding: 7px 20px;
+  padding: 7px 18px;
   border-radius: 16px;
   border: 2.5px solid var(--gold);
   box-shadow: 0 4px 14px rgba(0, 0, 0, 0.28);
+  min-width: 0;
 }
 
 .title .main {
-  font-size: 18px;
+  font-size: clamp(15px, 1.6vw, 19px);
   font-weight: 800;
   letter-spacing: 0.3px;
 }
 
 .title .sub {
-  font-size: 12px;
+  font-size: clamp(11px, 1vw, 12px);
   color: #fff3c7;
 }
 
 .soundBox {
   display: flex;
   gap: 6px;
+  margin-left: auto;
+  flex-shrink: 0;
 }
 
 .soundBtn {
@@ -118,11 +131,12 @@ body {
   color: var(--wood-dark);
   font-family: var(--font);
   font-weight: 700;
-  font-size: 13px;
-  padding: 8px 12px;
+  font-size: clamp(11.5px, 1.1vw, 13px);
+  padding: 8px 11px;
   border-radius: 12px;
   cursor: pointer;
   box-shadow: 0 3px 8px rgba(0, 0, 0, 0.18);
+  white-space: nowrap;
 }
 
 .soundBtn.off {
@@ -130,21 +144,24 @@ body {
   background: #e7ddd0;
 }
 
-/* แผนที่ 25 สถานที่ */
+/* =========================
+   แผนที่ 25 สถานที่
+   ========================= */
 .map {
   position: absolute;
-  top: 76px;
-  left: 12px;
-  right: 176px;
+  top: calc(74px + var(--sat));
+  left: calc(12px + var(--sal));
+  right: calc(176px + var(--sar));
   background: rgba(255, 249, 235, 0.9);
   border: 2.5px solid var(--wood-mid);
   border-radius: 16px;
-  padding: 8px 10px 10px;
+  padding: 7px 10px 9px;
   overflow-x: auto;
   overflow-y: hidden;
   z-index: 15;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.16);
   scrollbar-width: thin;
+  -webkit-overflow-scrolling: touch;
 }
 
 .maprow {
@@ -165,8 +182,8 @@ body {
 }
 
 .mapitem img {
-  width: 38px;
-  height: 38px;
+  width: 36px;
+  height: 36px;
   border-radius: 10px;
   object-fit: cover;
 }
@@ -211,7 +228,7 @@ body {
 .track,
 .trackDone {
   position: absolute;
-  bottom: 20px;
+  bottom: 19px;
   left: var(--track-left, 41px);
   height: 4px;
   border-radius: 99px;
@@ -229,23 +246,25 @@ body {
   transition: width 0.3s ease;
 }
 
-/* กล่องแลกดอกบัวด้านขวา */
+/* =========================
+   กล่องแลกดอกบัวด้านขวา
+   ========================= */
 .rightPanel {
   position: absolute;
-  top: 76px;
-  right: 12px;
+  top: calc(74px + var(--sat));
+  right: calc(12px + var(--sar));
   width: 154px;
   background: rgba(255, 249, 235, 0.94);
   border: 2.5px solid var(--wood-mid);
   border-radius: 16px;
-  padding: 10px;
+  padding: 9px;
   text-align: center;
   z-index: 16;
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
 }
 
 .panelHint {
-  font-size: 11.5px;
+  font-size: 11px;
   font-weight: 700;
   color: var(--wood-mid);
   line-height: 1.35;
@@ -256,21 +275,21 @@ body {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  margin: 6px 0;
+  margin: 5px 0;
 }
 
 .exchangeRow img {
-  width: 30px;
-  height: 30px;
+  width: 28px;
+  height: 28px;
 }
 
 .bar {
   width: 100%;
-  height: 10px;
+  height: 9px;
   background: #ebd8b7;
   border-radius: 99px;
   overflow: hidden;
-  margin-bottom: 8px;
+  margin-bottom: 7px;
 }
 
 #lotusBar {
@@ -287,7 +306,7 @@ body {
   padding: 7px 8px;
   font-family: var(--font);
   font-weight: 800;
-  font-size: 13px;
+  font-size: 12.5px;
   background: linear-gradient(180deg, #ff85b3, #e6397b);
   color: #fff;
   cursor: pointer;
@@ -299,20 +318,23 @@ body {
   cursor: not-allowed;
 }
 
-/* กล่องคำถาม */
+/* =========================
+   กล่องคำถาม
+   ========================= */
 .dialog {
   display: none;
   position: absolute;
   left: 50%;
   top: 52%;
   transform: translate(-50%, -50%);
-  width: min(640px, 92vw);
-  max-height: 82vh;
+  width: min(640px, calc(100vw - 24px - var(--sal) - var(--sar)));
+  max-height: calc(86dvh - var(--sat) - var(--sab));
   overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
   background: var(--cream);
   border: 4px solid var(--wood-mid);
   border-radius: 22px;
-  padding: 20px 22px;
+  padding: clamp(14px, 2.5vw, 22px);
   z-index: 40;
   box-shadow: 0 18px 46px rgba(0, 0, 0, 0.38);
 }
@@ -320,7 +342,7 @@ body {
 .dialog h2 {
   margin: 0 0 10px;
   color: var(--wood-dark);
-  font-size: 22px;
+  font-size: clamp(17px, 2.4vw, 22px);
   text-align: center;
 }
 
@@ -328,16 +350,16 @@ body {
   background: var(--cream-soft);
   border-left: 5px solid var(--gold-deep);
   border-radius: 10px;
-  padding: 12px 14px;
+  padding: 10px 14px;
   white-space: pre-line;
-  font-size: 16px;
-  line-height: 1.65;
+  font-size: clamp(14px, 1.8vw, 16px);
+  line-height: 1.6;
   color: #4a2a0f;
-  margin-bottom: 12px;
+  margin-bottom: 10px;
 }
 
 .question {
-  font-size: 17px;
+  font-size: clamp(14.5px, 1.9vw, 17px);
   font-weight: 800;
   color: #2c1a0e;
   margin-bottom: 10px;
@@ -351,9 +373,9 @@ body {
 .choice {
   text-align: left;
   font-family: var(--font);
-  font-size: 15.5px;
+  font-size: clamp(13.5px, 1.7vw, 15.5px);
   font-weight: 600;
-  padding: 11px 14px;
+  padding: 10px 14px;
   border-radius: 12px;
   border: 2px solid #d7b98c;
   background: #fff;
@@ -383,10 +405,10 @@ body {
 
 .answerFeedback {
   display: none;
-  margin-top: 12px;
+  margin-top: 10px;
   padding: 10px 14px;
   border-radius: 12px;
-  font-size: 15px;
+  font-size: clamp(13.5px, 1.6vw, 15px);
   line-height: 1.5;
 }
 
@@ -405,12 +427,12 @@ body {
 .next {
   display: none;
   width: 100%;
-  margin-top: 14px;
+  margin-top: 12px;
   padding: 12px;
   border: none;
   border-radius: 14px;
   font-family: var(--font);
-  font-size: 17px;
+  font-size: clamp(15px, 1.8vw, 17px);
   font-weight: 800;
   background: linear-gradient(180deg, #f5b726, #d98218);
   color: #fff;
@@ -422,34 +444,38 @@ body {
   display: none;
   position: absolute;
   left: 50%;
-  top: 192px;
+  top: calc(184px + var(--sat));
   transform: translateX(-50%);
-  background: rgba(45, 25, 10, 0.9);
+  max-width: 88vw;
+  text-align: center;
+  background: rgba(45, 25, 10, 0.92);
   color: #fff6d6;
-  padding: 9px 18px;
+  padding: 8px 16px;
   border-radius: 99px;
-  font-size: 15px;
+  font-size: clamp(13px, 1.5vw, 15px);
   font-weight: 700;
   z-index: 45;
   pointer-events: none;
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
 }
 
-/* ปุ่มควบคุมบนมือถือ */
+/* =========================
+   ปุ่มควบคุม (Adaptive: ซ่อนบน Desktop เมาส์ล้วน, แสดงบน Touch/Tablet/Mobile)
+   ========================= */
 .controls {
   position: absolute;
-  bottom: 18px;
+  bottom: calc(18px + var(--sab));
   display: flex;
   gap: 12px;
   z-index: 25;
 }
 
 .controlsLeft {
-  left: 16px;
+  left: calc(16px + var(--sal));
 }
 
 .controlsAction {
-  right: 16px;
+  right: calc(16px + var(--sar));
 }
 
 .ctl {
@@ -457,7 +483,7 @@ body {
   height: 68px;
   border-radius: 50%;
   border: 3px solid var(--wood-dark);
-  background: rgba(255, 249, 235, 0.88);
+  background: rgba(255, 249, 235, 0.9);
   color: var(--wood-dark);
   font-family: var(--font);
   font-size: 24px;
@@ -482,15 +508,20 @@ body {
 }
 
 .ctl:active {
-  transform: scale(0.94);
+  transform: scale(0.93);
+}
+
+/* Adaptive: บนคอมพิวเตอร์ที่ใช้เมาส์+คีย์บอร์ดและหน้าจอกว้าง ให้ซ่อนปุ่มสัมผัสเพื่อพื้นที่จอสะอาดตา */
+#game[data-input="mouse"][data-device="desktop"] .controls {
+  opacity: 0.72;
 }
 
 .bottomTip {
   position: absolute;
-  bottom: 12px;
+  bottom: calc(12px + var(--sab));
   left: 50%;
   transform: translateX(-50%);
-  background: rgba(20, 14, 10, 0.62);
+  background: rgba(20, 14, 10, 0.65);
   color: #fff6df;
   padding: 6px 14px;
   border-radius: 99px;
@@ -498,6 +529,10 @@ body {
   white-space: nowrap;
   z-index: 15;
   pointer-events: none;
+}
+
+#game[data-input="touch"] .bottomTip {
+  display: none;
 }
 
 kbd {
@@ -508,63 +543,66 @@ kbd {
   font-weight: 700;
 }
 
-/* หน้า Overlay เริ่มต้น & จบเกม */
+/* =========================
+   หน้า Overlay เริ่มต้น, คู่มือ & จบเกม
+   ========================= */
 .overlay {
   position: absolute;
   inset: 0;
-  background: rgba(18, 32, 46, 0.72);
+  background: rgba(18, 32, 46, 0.74);
   backdrop-filter: blur(4px);
   display: flex;
   align-items: center;
   justify-content: center;
-  padding: 16px;
+  padding: calc(14px + var(--sat)) calc(14px + var(--sar)) calc(14px + var(--sab)) calc(14px + var(--sal));
   z-index: 50;
+  overflow-y: auto;
 }
 
 .overlay.end {
   display: none;
-  overflow-y: auto;
 }
 
 .card {
   width: min(520px, 94vw);
+  max-height: calc(92dvh - var(--sat) - var(--sab));
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
   background: var(--cream);
   border: 4px solid var(--wood-mid);
   border-radius: 24px;
-  padding: 24px 26px;
+  padding: clamp(16px, 3vw, 26px);
   text-align: center;
   box-shadow: 0 20px 50px rgba(0, 0, 0, 0.42);
 }
 
 .endCard {
   width: min(740px, 95vw);
-  max-height: 92vh;
-  overflow-y: auto;
 }
 
 .card h1 {
   margin: 0 0 10px;
-  font-size: 26px;
+  font-size: clamp(20px, 3vw, 26px);
   color: var(--wood-dark);
 }
 
 .introText {
-  margin: 0 0 16px;
-  font-size: 15px;
+  margin: 0 0 14px;
+  font-size: clamp(13.5px, 1.8vw, 15px);
   line-height: 1.55;
   color: #5a3418;
 }
 
 .miniLotus {
-  width: 28px;
-  height: 28px;
+  width: 26px;
+  height: 26px;
   vertical-align: middle;
   margin-right: 4px;
 }
 
 .studentForm {
   display: grid;
-  gap: 12px;
+  gap: 10px;
   text-align: left;
 }
 
@@ -578,14 +616,14 @@ kbd {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 700;
   color: var(--wood-dark);
 }
 
 .studentForm input {
   font-family: var(--font);
-  font-size: 15px;
+  font-size: 16px; /* >= 16px ป้องกัน iOS Safari ซูมเข้าอัตโนมัติเวลาแตะช่องพิมพ์ */
   padding: 10px 12px;
   border-radius: 12px;
   border: 2px solid #d4b483;
@@ -599,12 +637,12 @@ kbd {
 }
 
 #startBtn {
-  margin-top: 6px;
-  padding: 13px;
+  margin-top: 4px;
+  padding: 12px;
   border: none;
   border-radius: 14px;
   font-family: var(--font);
-  font-size: 18px;
+  font-size: clamp(16px, 2vw, 18px);
   font-weight: 800;
   background: linear-gradient(180deg, #ffbe44, #df7f12);
   color: #fff;
@@ -613,8 +651,8 @@ kbd {
 }
 
 .sheetHint {
-  margin: 12px 0 0;
-  font-size: 12.5px;
+  margin: 10px 0 0;
+  font-size: 12px;
   color: #7c5634;
 }
 
@@ -623,7 +661,7 @@ kbd {
   background: linear-gradient(135deg, #fffdf4 0%, #fff0c7 50%, #dff6ff 100%);
   border: 5px solid #8b5421;
   border-radius: 20px;
-  padding: 24px 20px;
+  padding: clamp(14px, 2.5vw, 24px) clamp(12px, 2vw, 20px);
   box-shadow: inset 0 0 0 3px #fff9eb, inset 0 0 0 5px #c58c44;
 }
 
@@ -632,74 +670,75 @@ kbd {
   background: linear-gradient(90deg, #ff85b3, #ffbe5c);
   color: #fff;
   font-weight: 800;
-  font-size: 15px;
-  padding: 7px 20px;
+  font-size: clamp(12.5px, 1.8vw, 15px);
+  padding: 6px 16px;
   border-radius: 99px;
   border: 2px solid #7a451b;
-  margin-bottom: 12px;
+  margin-bottom: 10px;
 }
 
 .certTitle {
-  font-size: 28px;
+  font-size: clamp(20px, 3vw, 28px);
   font-weight: 800;
   color: #6b3f16;
   line-height: 1.25;
-  margin-bottom: 8px;
+  margin-bottom: 6px;
 }
 
 .certSub {
-  font-size: 15px;
+  font-size: clamp(13px, 1.7vw, 15px);
   color: #7a451b;
-  margin: 6px 0;
+  margin: 5px 0;
 }
 
 .certName {
-  font-size: 28px;
+  font-size: clamp(20px, 3vw, 28px);
   font-weight: 800;
   color: #1c1917;
   background: rgba(255, 255, 255, 0.72);
   border-bottom: 4px solid #ffad42;
   border-radius: 12px;
-  padding: 8px 16px;
+  padding: 7px 14px;
   margin: 8px auto;
-  max-width: 90%;
+  max-width: 92%;
+  word-break: break-word;
 }
 
 .certMeta {
-  font-size: 16px;
+  font-size: clamp(13.5px, 1.8vw, 16px);
   color: #3b220d;
-  margin: 8px 0;
+  margin: 6px 0;
 }
 
 .certBadge {
   display: inline-block;
-  margin: 10px 0 6px;
-  padding: 8px 24px;
+  margin: 8px 0 5px;
+  padding: 7px 20px;
   border-radius: 99px;
   background: linear-gradient(180deg, #ffd86b, #f1a833);
   border: 2.5px solid #7a451b;
-  font-size: 20px;
+  font-size: clamp(16px, 2.2vw, 20px);
   font-weight: 800;
   color: #3b220d;
 }
 
 .certScore {
-  font-size: 18px;
+  font-size: clamp(14.5px, 2vw, 18px);
   color: #3b220d;
-  margin-top: 6px;
+  margin-top: 5px;
 }
 
 .certOrg {
-  margin-top: 10px;
-  font-size: 13px;
+  margin-top: 8px;
+  font-size: 12.5px;
   color: #7a451b;
 }
 
 .sheetStatus {
-  margin: 14px 0 6px;
-  padding: 9px 14px;
+  margin: 12px 0 6px;
+  padding: 8px 12px;
   border-radius: 12px;
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 700;
   background: #f5ebd6;
   color: #5c3718;
@@ -719,16 +758,16 @@ kbd {
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 10px;
-  margin-top: 12px;
+  gap: 8px;
+  margin-top: 10px;
 }
 
 .endActions button {
   border: none;
   border-radius: 12px;
-  padding: 11px 16px;
+  padding: 10px 14px;
   font-family: var(--font);
-  font-size: 15px;
+  font-size: clamp(13.5px, 1.6vw, 15px);
   font-weight: 800;
   cursor: pointer;
 }
@@ -758,7 +797,7 @@ kbd {
   border: 2px solid var(--wood-mid);
   border-radius: 12px;
   font-family: var(--font);
-  font-size: 15px;
+  font-size: 14.5px;
   font-weight: 700;
   background: #fff4d6;
   color: var(--wood-dark);
@@ -772,8 +811,6 @@ kbd {
 
 .helpCard {
   width: min(620px, 94vw);
-  max-height: 88vh;
-  overflow-y: auto;
   text-align: left;
 }
 
@@ -781,14 +818,15 @@ kbd {
   margin: 0 0 12px;
   text-align: center;
   color: var(--wood-dark);
+  font-size: clamp(18px, 2.5vw, 22px);
 }
 
 .helpSteps {
-  margin: 0 0 14px;
+  margin: 0 0 12px;
   padding-left: 20px;
   display: grid;
   gap: 8px;
-  font-size: 14.5px;
+  font-size: clamp(13.5px, 1.6vw, 14.5px);
   line-height: 1.55;
 }
 
@@ -797,9 +835,9 @@ kbd {
   border: 2px solid #e2c28b;
   border-radius: 14px;
   padding: 10px 14px;
-  font-size: 13.5px;
+  font-size: 13px;
   line-height: 1.55;
-  margin-bottom: 14px;
+  margin-bottom: 12px;
 }
 
 .helpTips ul {
@@ -813,52 +851,294 @@ kbd {
   border-radius: 12px;
   padding: 11px;
   font-family: var(--font);
-  font-size: 16px;
+  font-size: 15.5px;
   font-weight: 800;
   cursor: pointer;
 }
 
-/* Responsive มือถือและแท็บเล็ต */
-@media (max-width: 960px) {
+/* =========================================================
+   ADAPTIVE BREAKPOINTS: Tablet / iPad (768px - 1180px)
+   ========================================================= */
+@media (max-width: 1180px) {
   .title {
     display: none;
   }
   .status {
-    min-width: 72px;
-    padding: 4px 8px;
-  }
-  .status .big {
-    font-size: 14px;
+    min-width: 78px;
+    padding: 5px 10px;
   }
   .soundBtn {
-    padding: 6px 8px;
-    font-size: 12px;
-  }
-  .map {
-    top: 64px;
-    right: 12px;
-  }
-  .rightPanel {
-    top: 162px;
-    width: 130px;
-    padding: 7px;
+    padding: 7px 10px;
   }
   .bottomTip {
     display: none;
   }
 }
 
-@media (max-width: 600px) {
+/* =========================================================
+   ADAPTIVE: มือถือแนวตั้ง (Portrait Phone: max-width 767px)
+   ========================================================= */
+@media (max-width: 767px) and (orientation: portrait) {
+  .topbar {
+    flex-wrap: wrap;
+    row-gap: 6px;
+    top: calc(6px + var(--sat));
+    left: calc(8px + var(--sal));
+    right: calc(8px + var(--sar));
+  }
+  .status {
+    flex: 1 1 30%;
+    min-width: 0;
+    padding: 4px 7px;
+    border-radius: 11px;
+    border-width: 2px;
+  }
+  .status .big {
+    font-size: 13px;
+  }
+  .soundBox {
+    width: 100%;
+    justify-content: flex-end;
+    gap: 5px;
+  }
+  .soundBtn {
+    flex: 1;
+    padding: 5px 6px;
+    font-size: 11.5px;
+    border-radius: 10px;
+  }
+  .map {
+    top: calc(92px + var(--sat));
+    left: calc(8px + var(--sal));
+    right: calc(8px + var(--sar));
+    padding: 5px 8px 7px;
+    border-radius: 13px;
+  }
+  .mapitem {
+    width: 68px;
+  }
+  .mapitem img {
+    width: 30px;
+    height: 30px;
+  }
+  .mapName {
+    font-size: 9.5px;
+    max-width: 66px;
+  }
+  .dot {
+    width: 20px;
+    height: 20px;
+    font-size: 10px;
+  }
+  .track,
+  .trackDone {
+    bottom: 16px;
+  }
+
+  /* เปลี่ยนกล่องแลกดอกบัวเป็นแถบแนวนอนกะทัดรัดใต้แผนที่ เพื่อไม่ให้บังฉากเกม */
+  .rightPanel {
+    top: calc(176px + var(--sat));
+    left: calc(8px + var(--sal));
+    right: calc(8px + var(--sar));
+    width: auto;
+    padding: 6px 10px;
+    border-radius: 13px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    text-align: left;
+  }
+  .panelHint {
+    display: none;
+  }
+  .exchangeRow {
+    margin: 0;
+    flex-shrink: 0;
+  }
+  .exchangeRow img {
+    width: 24px;
+    height: 24px;
+  }
+  .bar {
+    flex: 1;
+    margin: 0;
+    height: 10px;
+  }
+  #exchangeBtn {
+    width: auto;
+    padding: 6px 10px;
+    font-size: 12px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .toast {
+    top: calc(226px + var(--sat));
+  }
+  .controls {
+    bottom: calc(14px + var(--sab));
+    gap: 10px;
+  }
+  .controlsLeft {
+    left: calc(12px + var(--sal));
+  }
+  .controlsAction {
+    right: calc(12px + var(--sar));
+  }
+  .ctl {
+    width: 62px;
+    height: 62px;
+    font-size: 22px;
+  }
+  .ctl.jump,
+  .ctl.ask {
+    font-size: 12px;
+  }
   .formRow {
     grid-template-columns: 1fr;
   }
+}
+
+/* =========================================================
+   ADAPTIVE: มือถือแนวนอน (Landscape Phone: max-height 540px)
+   ========================================================= */
+@media (max-height: 540px) and (orientation: landscape) {
+  .topbar {
+    top: calc(5px + var(--sat));
+    left: calc(10px + var(--sal));
+    right: calc(10px + var(--sar));
+    gap: 6px;
+  }
+  .status {
+    min-width: 66px;
+    padding: 3px 8px;
+    border-radius: 10px;
+    border-width: 2px;
+  }
+  .status span {
+    font-size: 10px;
+  }
+  .status .big {
+    font-size: 13px;
+  }
+  .soundBtn {
+    padding: 5px 8px;
+    font-size: 11px;
+    border-radius: 9px;
+  }
+  .map {
+    top: calc(50px + var(--sat));
+    left: calc(10px + var(--sal));
+    right: calc(168px + var(--sar));
+    padding: 4px 8px 6px;
+    border-radius: 12px;
+  }
+  .mapitem {
+    width: 64px;
+    gap: 2px;
+  }
+  .mapitem img {
+    display: none; /* ซ่อนไอคอนบนแผนที่ในแนวนอนจอเตี้ย เพื่อเพิ่มพื้นที่มองเห็นแม่น้ำ */
+  }
+  .mapName {
+    font-size: 9.5px;
+    max-width: 62px;
+  }
+  .dot {
+    width: 19px;
+    height: 19px;
+    font-size: 10px;
+  }
+  .track,
+  .trackDone {
+    bottom: 14px;
+  }
+  .rightPanel {
+    top: calc(50px + var(--sat));
+    right: calc(10px + var(--sar));
+    width: 150px;
+    padding: 5px 7px;
+    border-radius: 12px;
+  }
+  .panelHint {
+    display: none;
+  }
+  .exchangeRow {
+    margin: 0 0 4px;
+  }
+  .exchangeRow img {
+    width: 20px;
+    height: 20px;
+  }
+  .bar {
+    height: 7px;
+    margin-bottom: 5px;
+  }
+  #exchangeBtn {
+    padding: 4px 6px;
+    font-size: 11px;
+  }
+  .toast {
+    top: calc(106px + var(--sat));
+    padding: 5px 14px;
+    font-size: 12.5px;
+  }
+  .controls {
+    bottom: calc(10px + var(--sab));
+    gap: 10px;
+  }
+  .controlsLeft {
+    left: calc(12px + var(--sal));
+  }
+  .controlsAction {
+    right: calc(12px + var(--sar));
+  }
   .ctl {
-    width: 60px;
-    height: 60px;
+    width: 56px;
+    height: 56px;
+    font-size: 20px;
+    border-width: 2.5px;
+  }
+  .ctl.jump,
+  .ctl.ask {
+    font-size: 11px;
+  }
+  .dialog {
+    top: 50%;
+    max-height: 90dvh;
+    padding: 12px 16px;
+    border-radius: 16px;
+  }
+  .verse {
+    padding: 7px 10px;
+    font-size: 13px;
+    line-height: 1.45;
+    margin-bottom: 7px;
+  }
+  .choice {
+    padding: 7px 10px;
+    font-size: 13px;
   }
 }
 
-/* สำหรับการพิมพ์เกียรติบัตร */
+/* จอเล็กมาก (เช่น iPhone SE / Android 360px) */
+@media (max-width: 390px) {
+  .ctl {
+    width: 54px;
+    height: 54px;
+    font-size: 19px;
+  }
+  .ctl.jump,
+  .ctl.ask {
+    font-size: 10.5px;
+  }
+  .status .big {
+    font-size: 12px;
+  }
+}
+
+/* =========================
+   สำหรับพิมพ์เกียรติบัตร
+   ========================= */
 @media print {
   body,
   #game {
@@ -876,7 +1156,8 @@ kbd {
   .dialog,
   .sheetStatus,
   .endActions,
-  .overlay.start {
+  .overlay.start,
+  .overlay.helpOverlay {
     display: none !important;
   }
   .overlay.end {

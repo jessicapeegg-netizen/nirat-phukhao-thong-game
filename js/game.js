@@ -3,30 +3,71 @@
   const CFG = window.GAME_CONFIG;
   const stages = window.GAME_STAGES.map((s) => ({ ...s, done: false, correct: false }));
 
+  const gameRoot = document.getElementById("game");
   const canvas = document.getElementById("canvas");
   const ctx = canvas.getContext("2d");
 
   let W = 0;
   let H = 0;
   let DPR = 1;
+  let vp = { device: "desktop", input: "mouse", scale: 1, riverRatio: 0.68, camLead: 0.28 };
+
+  function detectViewportProfile() {
+    const isTouch =
+      window.matchMedia("(pointer: coarse)").matches ||
+      (navigator.maxTouchPoints && navigator.maxTouchPoints > 0);
+    const isLandscape = W > H;
+    let device = "desktop";
+    let scale = 1;
+    let riverRatio = 0.68;
+    let camLead = 0.28;
+
+    if (H <= 540 && isLandscape) {
+      device = "mobile-landscape";
+      scale = Math.max(0.68, Math.min(0.84, H / 520));
+      riverRatio = 0.72;
+      camLead = 0.26;
+    } else if (W <= 767 && !isLandscape) {
+      device = "mobile-portrait";
+      scale = Math.max(0.66, Math.min(0.84, W / 480));
+      riverRatio = 0.67;
+      camLead = 0.34;
+    } else if (W <= 1180 || isTouch) {
+      device = "tablet";
+      scale = Math.max(0.82, Math.min(1, Math.min(W, H) / 760));
+      riverRatio = 0.68;
+      camLead = 0.3;
+    }
+
+    vp = { device, input: isTouch ? "touch" : "mouse", scale, riverRatio, camLead };
+    gameRoot.dataset.device = vp.device;
+    gameRoot.dataset.input = vp.input;
+  }
 
   function resize() {
     DPR = Math.min(2, window.devicePixelRatio || 1);
-    W = canvas.clientWidth || window.innerWidth;
-    H = canvas.clientHeight || window.innerHeight;
-    canvas.width = W * DPR;
-    canvas.height = H * DPR;
+    const vv = window.visualViewport;
+    W = Math.round(canvas.clientWidth || (vv ? vv.width : window.innerWidth));
+    H = Math.round(canvas.clientHeight || (vv ? vv.height : window.innerHeight));
+    canvas.width = Math.max(1, Math.floor(W * DPR));
+    canvas.height = Math.max(1, Math.floor(H * DPR));
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    detectViewportProfile();
   }
 
-  window.addEventListener("resize", () => {
+  const handleViewportChange = () => {
     resize();
-    setTimeout(updateMapMetrics, 0);
-  });
+    setTimeout(updateMapMetrics, 60);
+  };
+  window.addEventListener("resize", handleViewportChange);
+  window.addEventListener("orientationchange", () => setTimeout(handleViewportChange, 180));
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener("resize", handleViewportChange);
+  }
   resize();
 
   const worldW = stages[stages.length - 1].x + 680;
-  const riverY = () => H * 0.68;
+  const riverY = () => H * vp.riverRatio;
 
   const player = { x: 150, y: 0, vy: 0, onWater: true, dir: 1, hitCool: 0 };
   const keys = {};
@@ -322,11 +363,12 @@
       player.x = Math.max(80, Math.min(worldW - 220, player.x));
       if (player.hitCool > 0) player.hitCool--;
 
-      cam = Math.max(0, Math.min(worldW - W, player.x - W * 0.28));
+      cam = Math.max(0, Math.min(worldW - W, player.x - W * vp.camLead));
 
       // เก็บดอกบัว
+      const pickRadius = vp.input === "touch" ? 74 : 68;
       for (const it of lotusItems) {
-        if (!it.got && Math.abs(player.x - it.x) < 68 && Math.abs(player.y - it.y) < 68) {
+        if (!it.got && Math.abs(player.x - it.x) < pickRadius && Math.abs(player.y - it.y) < pickRadius) {
           it.got = true;
           lotus++;
           totalLotusCollected++;
@@ -336,8 +378,8 @@
         }
       }
 
-      // เช็คชนอุปสรรค
-      const mobileMode = window.matchMedia("(pointer: coarse), (max-width: 1000px)").matches;
+      // เช็คชนอุปสรรค (ปรับ hitbox ตามอุปกรณ์เพื่อความยุติธรรมบนจอสัมผัส)
+      const mobileMode = vp.input === "touch" || vp.device !== "desktop";
       const hitW = mobileMode ? 24 : 34;
       const hitY = mobileMode ? -18 : -38;
       for (const ob of obstacles) {
@@ -440,68 +482,74 @@
       ctx.stroke();
     }
 
-    // สถานที่สำคัญ 25 ด่าน
+    // สถานที่สำคัญ 25 ด่าน (ปรับขนาดอัตโนมัติตามสเกลอุปกรณ์)
+    const sc = vp.scale;
+    const iconSize = Math.round(120 * sc);
     for (const s of stages) {
       const sx = s.x - cam;
       if (sx < -180 || sx > W + 180) continue;
 
       const art = window.GameArt.getLandmarkDataUri(s.iconTheme);
       if (art.image && art.image.complete) {
-        ctx.drawImage(art.image, sx - 60, ry - 168, 120, 120);
+        ctx.drawImage(art.image, sx - iconSize / 2, ry - iconSize - 44 * sc, iconSize, iconSize);
       }
 
       // ป้ายชื่อสถานที่ปรับขนาดอัตโนมัติ
-      let labelFont = 17;
+      let labelFont = Math.round(17 * Math.max(0.82, sc));
       ctx.font = `bold ${labelFont}px "Noto Sans Thai", Tahoma, sans-serif`;
-      const maxLabelW = 240;
-      while (ctx.measureText(s.name).width > maxLabelW - 24 && labelFont > 12) {
+      const maxLabelW = Math.round(240 * Math.max(0.78, sc));
+      while (ctx.measureText(s.name).width > maxLabelW - 20 && labelFont > 11) {
         labelFont--;
         ctx.font = `bold ${labelFont}px "Noto Sans Thai", Tahoma, sans-serif`;
       }
-      const labelW = Math.min(maxLabelW, Math.max(160, ctx.measureText(s.name).width + 26));
+      const labelW = Math.min(maxLabelW, Math.max(136 * sc, ctx.measureText(s.name).width + 24));
+      const labelH = Math.round(36 * Math.max(0.82, sc));
       ctx.fillStyle = "#4d2a10";
       ctx.strokeStyle = "#ffd45c";
       ctx.lineWidth = 2.5;
-      drawRoundedRect(sx - labelW / 2, ry - 42, labelW, 38, 10);
+      drawRoundedRect(sx - labelW / 2, ry - labelH - 4, labelW, labelH, 10);
 
       ctx.fillStyle = "#fff4cc";
       ctx.textAlign = "center";
       ctx.textBaseline = "middle";
-      ctx.fillText(s.name, sx, ry - 23);
+      ctx.fillText(s.name, sx, ry - labelH / 2 - 4);
 
       // จุดแสดงสถานะด่าน (? หรือ ✓)
       const isNear = !s.done && Math.abs(player.x - s.x) < 96;
+      const badgeR = Math.round((isNear ? 26 : 22) * Math.max(0.82, sc));
       ctx.fillStyle = s.done ? "#2e8b47" : isNear ? "#ff9f1c" : "#ffd45c";
       ctx.strokeStyle = "#5c3312";
       ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.arc(sx, ry + 16, isNear ? 28 : 24, 0, Math.PI * 2);
+      ctx.arc(sx, ry + 16 * sc, badgeR, 0, Math.PI * 2);
       ctx.fill();
       ctx.stroke();
 
       ctx.fillStyle = s.done ? "#ffffff" : "#4d2a10";
-      ctx.font = 'bold 22px "Noto Sans Thai", Tahoma, sans-serif';
-      ctx.fillText(s.done ? "✓" : "?", sx, ry + 17);
+      ctx.font = `bold ${Math.round(21 * Math.max(0.82, sc))}px "Noto Sans Thai", Tahoma, sans-serif`;
+      ctx.fillText(s.done ? "✓" : "?", sx, ry + 17 * sc);
 
       if (isNear && started && !locked) {
-        ctx.fillStyle = "rgba(45,25,10,0.86)";
+        const promptW = Math.round(168 * Math.max(0.86, sc));
+        ctx.fillStyle = "rgba(45,25,10,0.88)";
         ctx.strokeStyle = "#ffd45c";
         ctx.lineWidth = 2;
-        drawRoundedRect(sx - 86, ry + 48, 172, 28, 14);
+        drawRoundedRect(sx - promptW / 2, ry + 46 * sc, promptW, 28, 14);
         ctx.fillStyle = "#fff8dc";
-        ctx.font = 'bold 13px "Noto Sans Thai", Tahoma, sans-serif';
-        ctx.fillText("กด Enter / เปิดคำถาม", sx, ry + 62);
+        ctx.font = 'bold 12.5px "Noto Sans Thai", Tahoma, sans-serif';
+        ctx.fillText(vp.input === "touch" ? "แตะปุ่ม เปิดคำถาม" : "กด Enter / เปิดคำถาม", sx, ry + 46 * sc + 14);
       }
     }
 
     // ดอกบัว
+    const lotusSize = Math.round(56 * sc);
     for (const it of lotusItems) {
       if (it.got) continue;
       const x = it.x - cam;
       if (x < -70 || x > W + 70) continue;
-      const y = ry + 86 + it.y + Math.sin(now / 420 + it.x) * 6;
+      const y = ry + 84 * sc + it.y * sc + Math.sin(now / 420 + it.x) * 6;
       if (window.GameArt.lotusImg.complete) {
-        ctx.drawImage(window.GameArt.lotusImg, x - 28, y - 28, 56, 56);
+        ctx.drawImage(window.GameArt.lotusImg, x - lotusSize / 2, y - lotusSize / 2, lotusSize, lotusSize);
       }
     }
 
@@ -509,19 +557,27 @@
     for (const ob of obstacles) {
       const x = ob.x - cam;
       if (x < -90 || x > W + 90) continue;
-      window.GameArt.drawObstacle(ctx, x, ry + 82, ob.type);
+      ctx.save();
+      ctx.translate(x, ry + 80 * sc);
+      ctx.scale(sc, sc);
+      window.GameArt.drawObstacle(ctx, 0, 0, ob.type);
+      ctx.restore();
     }
 
     // เรือและสุนทรภู่
     const px = player.x - cam;
-    const py = ry + 88 + player.y;
-    window.GameArt.drawPlayerBoat(ctx, px, py, player.dir, now, player.hitCool);
+    const py = ry + 84 * sc + player.y * sc;
+    ctx.save();
+    ctx.translate(px, py);
+    ctx.scale(sc, sc);
+    window.GameArt.drawPlayerBoat(ctx, 0, 0, player.dir, now, player.hitCool);
+    ctx.restore();
 
     ctx.fillStyle = "rgba(255,255,255,0.95)";
-    ctx.font = 'bold 17px "Noto Sans Thai", Tahoma, sans-serif';
+    ctx.font = `bold ${Math.round(17 * Math.max(0.82, sc))}px "Noto Sans Thai", Tahoma, sans-serif`;
     ctx.textAlign = "center";
     ctx.textBaseline = "alphabetic";
-    ctx.fillText("สุนทรภู่", px, py - 120);
+    ctx.fillText("สุนทรภู่", px, py - 118 * sc);
   }
 
   // การควบคุมด้วยคีย์บอร์ด
