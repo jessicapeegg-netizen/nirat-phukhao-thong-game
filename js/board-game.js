@@ -20,7 +20,56 @@
   let lastPendingKey = "";
   let logsHistory = [];
   let winnerSummary = null;
+  let diceMode = "normal"; // "normal" | "even" | "odd"
   const BOARD_SAVE_KEY = "nirat_board_save_v1";
+
+  const CHAR_EMOJI = {
+    sunthorn: "🙏",
+    explorer: "🧳",
+    cat: "🐱",
+    elephant: "🐘",
+    frog: "🐸",
+    rabbit: "🐰",
+  };
+
+  function getAnyTileImg(tile) {
+    if (tile.type === "deed") return getDeedTileImg(tile.deedId);
+    return getSpecialTileImg(tile);
+  }
+
+  function setQuickActions(buttons) {
+    const bar = document.getElementById("quickActionBar");
+    if (!bar) return;
+    bar.innerHTML = "";
+    if (!Array.isArray(buttons) || !buttons.length) return;
+    buttons.forEach((cfg) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = `bBtn bBtnSm ${cfg.cls || "bBtnPrimary"}`;
+      b.textContent = cfg.label;
+      b.disabled = !!cfg.disabled;
+      b.onclick = () => {
+        document.getElementById("actionModal").style.display = "none";
+        bar.innerHTML = "";
+        if (cfg.onClick) cfg.onClick();
+      };
+      bar.appendChild(b);
+    });
+  }
+
+  function updateDiceModeUi() {
+    const cur = players[turnIdx];
+    const left = cur && typeof cur.oddEvenLeft === "number" ? cur.oddEvenLeft : 3;
+    if (left <= 0 && diceMode !== "normal") diceMode = "normal";
+    document.querySelectorAll(".oeCount").forEach((el) => {
+      el.textContent = left;
+    });
+    document.querySelectorAll(".dmBtn").forEach((btn) => {
+      const m = btn.dataset.dmode;
+      btn.classList.toggle("active", m === diceMode);
+      btn.disabled = (m === "even" || m === "odd") && (left <= 0 || !isMyTurnControl() || hasRolled || busy);
+    });
+  }
 
   function syncOnlineState() {
     if (onlineRole !== "host" || !window.BoardOnline) return;
@@ -276,10 +325,12 @@
       b.disabled = !!cfg.disabled;
       b.onclick = () => {
         document.getElementById("actionModal").style.display = "none";
+        setQuickActions([]);
         if (cfg.onClick) cfg.onClick();
       };
       btnWrap.appendChild(b);
     });
+    setQuickActions(buttons);
     document.getElementById("actionModal").style.display = "flex";
   }
 
@@ -389,10 +440,49 @@
         pendingAction && pendingAction.pIdx !== myOnlineIdx && onlineRole !== "local"
           ? ` (กำลังตัดสินใจ...)`
           : "";
-      document.getElementById("turnBanner").textContent = `ตาของ: ${cur.name}${cur.isBot ? " (บอท)" : ""}${waitNote}`;
-      document.getElementById("rollBtn").disabled = busy || hasRolled || !canAct;
-      document.getElementById("endTurnBtn").style.display = hasRolled && !busy && canAct ? "inline-flex" : "none";
+      const label = `ตาของ: ${cur.name}${cur.isBot ? " (บอท)" : ""}${waitNote}`;
+      document.getElementById("turnBanner").textContent = label;
+      const selfLabel = document.getElementById("selfTurnLabel");
+      if (selfLabel) selfLabel.textContent = label;
+
+      const rollDisabled = busy || hasRolled || !canAct;
+      const showEnd = hasRolled && !busy && canAct ? "inline-flex" : "none";
+      document.getElementById("rollBtn").disabled = rollDisabled;
+      document.getElementById("endTurnBtn").style.display = showEnd;
+      const roll3d = document.getElementById("rollBtn3d");
+      const end3d = document.getElementById("endTurnBtn3d");
+      if (roll3d) roll3d.disabled = rollDisabled;
+      if (end3d) end3d.style.display = showEnd;
     }
+
+    // อัปเดตการ์ดผู้เล่นแยกตาม 4 มุมหน้าจอในโหมด 3D
+    const cornerWrap = document.getElementById("cornerHuds");
+    if (cornerWrap) {
+      cornerWrap.innerHTML = players
+        .map((p, idx) => {
+          const deeds = Object.values(ownership).filter((o) => o.ownerIdx === idx).length;
+          const emoji = CHAR_EMOJI[p.character] || "🧭";
+          const isAct = idx === turnIdx && !gameEnded;
+          return `
+            <div class="cornerCard pos-${idx % 5} ${isAct ? "active" : ""} ${p.bankrupt ? "bankrupt" : ""}">
+              <div class="ccHead">
+                <div class="ccAvatar" style="background:${p.color};">${emoji}</div>
+                <div class="ccName">${p.name} ${p.isBot ? "🤖" : ""}</div>
+              </div>
+              <div class="ccMoney">${fmt(p.money)} ฿</div>
+              <div class="ccMeta">โฉนด ${deeds} • คู่/คี่ ${p.oddEvenLeft ?? 3} • สุทธิ ${fmt(getNetWorth(idx))}฿</div>
+            </div>
+          `;
+        })
+        .join("");
+    }
+
+    updateDiceModeUi();
+
+    if (window.Board3D && players.length) {
+      window.Board3D.syncPlayersAndHouses(players, ownership, DEED_BY_ID);
+    }
+
     if (onlineRole === "host") syncOnlineState();
   }
 
@@ -835,33 +925,52 @@
     }
   }
 
-  function rollDice() {
+  function rollDice(requestedMode = null) {
     if (onlineRole === "guest") {
       if (isMyTurnControl() && !busy && !hasRolled) {
-        window.BoardOnline.sendToHost({ type: "ACTION", action: { kind: "ROLL" } });
+        window.BoardOnline.sendToHost({ type: "ACTION", action: { kind: "ROLL", diceMode } });
+        diceMode = "normal";
+        updateDiceModeUi();
       }
       return;
     }
     if (busy || hasRolled || gameEnded) return;
     const p = players[turnIdx];
+    const modeToUse = requestedMode || (p.isBot ? "normal" : diceMode);
+    diceMode = "normal";
     busy = true;
     hasRolled = true;
+    setQuickActions([]);
     renderBoardState();
 
     const diceBox = document.getElementById("diceBox");
+    const diceBox3d = document.getElementById("diceBox3d");
     diceBox.classList.add("rolling");
     window.GameAudio.playFx("open");
 
     let ticks = 0;
     const anim = setInterval(() => {
-      diceBox.textContent = Math.floor(Math.random() * 6) + 1;
+      const r = Math.floor(Math.random() * 6) + 1;
+      diceBox.textContent = r;
+      if (diceBox3d) diceBox3d.textContent = r;
       ticks++;
       if (ticks >= 8) {
         clearInterval(anim);
         diceBox.classList.remove("rolling");
-        const rolled = Math.floor(Math.random() * 6) + 1;
+        let rolled = Math.floor(Math.random() * 6) + 1;
+        let modeNote = "";
+        if (modeToUse === "even" && (p.oddEvenLeft ?? 0) > 0) {
+          rolled = [2, 4, 6][Math.floor(Math.random() * 3)];
+          p.oddEvenLeft--;
+          modeNote = " (เลือกคู่ ⚡)";
+        } else if (modeToUse === "odd" && (p.oddEvenLeft ?? 0) > 0) {
+          rolled = [1, 3, 5][Math.floor(Math.random() * 3)];
+          p.oddEvenLeft--;
+          modeNote = " (เลือกคี่ ⚡)";
+        }
         diceBox.textContent = rolled;
-        addLog(`🎲 <b>${p.name}</b> ทอยได้ <b>${rolled}</b> แต้ม`);
+        if (diceBox3d) diceBox3d.textContent = rolled;
+        addLog(`🎲 <b>${p.name}</b> ทอยได้ <b>${rolled}</b> แต้ม${modeNote}`);
         movePlayer(turnIdx, rolled, () => handleTileLanding(turnIdx));
       }
     }, 70);
@@ -951,17 +1060,29 @@
     );
   }
 
-  // สร้างฟอร์มชื่อผู้เล่นตามจำนวนที่เลือก
+  // สร้างฟอร์มชื่อผู้เล่น + เลือกตัวละคร 3D ตามจำนวนที่เลือก
   function renderPlayerSetupInputs() {
     const count = Number(document.getElementById("playerCount").value);
     const wrap = document.getElementById("playerSetupRows");
+    const chars = (window.Board3D && window.Board3D.CHARACTER_CATALOG) || [
+      { id: "sunthorn", label: "🙏 สุนทรภู่" },
+      { id: "explorer", label: "🧳 นักเดินทาง" },
+      { id: "cat", label: "🐱 แมวส้ม" },
+      { id: "elephant", label: "🐘 ช้างน้อย" },
+      { id: "frog", label: "🐸 กบใบบัว" },
+      { id: "rabbit", label: "🐰 กระต่ายขาว" },
+    ];
     wrap.innerHTML = "";
     for (let i = 0; i < count; i++) {
+      const charOpts = chars
+        .map((c, ci) => `<option value="${c.id}" ${ci === i % chars.length ? "selected" : ""}>${c.label}</option>`)
+        .join("");
       const row = document.createElement("div");
       row.className = "playerSetupRow";
       row.innerHTML = `
         <div class="pDot" style="background:${PLAYER_COLORS[i]};">${i + 1}</div>
         <input type="text" id="pName-${i}" value="ผู้เล่น ${i + 1}" placeholder="ชื่อผู้เล่น ${i + 1}" />
+        <select id="pChar-${i}" title="เลือกตัวละคร 3D">${charOpts}</select>
         <select id="pType-${i}">
           <option value="human" ${i === 0 ? "selected" : ""}>ผู้เล่น (คน)</option>
           <option value="bot" ${i > 0 ? "selected" : ""}>บอท AI</option>
@@ -1005,7 +1126,19 @@
     for (let i = 0; i < count; i++) {
       const name = document.getElementById(`pName-${i}`).value.trim() || `ผู้เล่น ${i + 1}`;
       const isBot = document.getElementById(`pType-${i}`).value === "bot";
-      players.push({ name, isBot, color: PLAYER_COLORS[i], money: START_MONEY, pos: 0, skip: 0, bankrupt: false });
+      const charEl = document.getElementById(`pChar-${i}`);
+      const character = charEl ? charEl.value : "sunthorn";
+      players.push({
+        name,
+        isBot,
+        character,
+        oddEvenLeft: 3,
+        color: PLAYER_COLORS[i],
+        money: START_MONEY,
+        pos: 0,
+        skip: 0,
+        bankrupt: false,
+      });
     }
     ownership = {};
     turnIdx = 0;
@@ -1021,8 +1154,20 @@
     if (players[0].isBot) setTimeout(rollDice, 700);
   };
 
-  document.getElementById("rollBtn").onclick = rollDice;
+  document.getElementById("rollBtn").onclick = () => rollDice();
   document.getElementById("endTurnBtn").onclick = nextTurn;
+  const rollBtn3d = document.getElementById("rollBtn3d");
+  const endTurnBtn3d = document.getElementById("endTurnBtn3d");
+  if (rollBtn3d) rollBtn3d.onclick = () => rollDice();
+  if (endTurnBtn3d) endTurnBtn3d.onclick = nextTurn;
+
+  document.querySelectorAll(".dmBtn").forEach((btn) => {
+    btn.onclick = () => {
+      if (btn.disabled) return;
+      diceMode = btn.dataset.dmode || "normal";
+      updateDiceModeUi();
+    };
+  });
   document.getElementById("finishBoardBtn").onclick = () => {
     if (!players.length || gameEnded) return;
     finishGame("manual");
@@ -1051,7 +1196,7 @@
     if (!p || p.bankrupt) return;
 
     if (action.kind === "ROLL" && pIdx === turnIdx && !busy && !hasRolled) {
-      rollDice();
+      rollDice(action.diceMode || "normal");
       return;
     }
     if (action.kind === "END_TURN" && pIdx === turnIdx && hasRolled && !busy) {
@@ -1321,6 +1466,8 @@
 
     document.getElementById("setupModal").style.display = "none";
     document.getElementById("diceBox").textContent = state.diceText || "🎲";
+    const d3 = document.getElementById("diceBox3d");
+    if (d3) d3.textContent = state.diceText || "🎲";
 
     const logEl = document.getElementById("logBox");
     logEl.innerHTML = (state.logs || []).map((l) => `<div class="logItem">${l}</div>`).join("");
@@ -1446,6 +1593,8 @@
     players = list.map((p, i) => ({
       name: p.name,
       isBot: false,
+      character: (window.Board3D && window.Board3D.CHARACTER_CATALOG[i % 6].id) || "sunthorn",
+      oddEvenLeft: 3,
       color: PLAYER_COLORS[i % PLAYER_COLORS.length],
       money: START_MONEY,
       pos: 0,
@@ -1522,21 +1671,27 @@
     document.getElementById("joinCodeInput").value = urlRoom.replace(/\D/g, "").slice(0, 6);
   }
 
-  // ระบบสลับมุมมอง 2D / 3D / Top View + หมุน/ปรับมุมก้มเงย/ซูม/ลากอิสระในโหมด 3D
+  // ระบบสลับมุมมอง 2D / 3D (Three.js แท้) / Top View
   const boardAppEl = document.querySelector(".boardApp");
-  const boardWrapEl = document.getElementById("boardWrap");
-  const boardGridEl = document.getElementById("boardGrid");
   const rotControls = document.getElementById("rotControls");
-  let boardAngle = -6;
-  let boardTilt = 34;
-  let boardZoom = 0.92;
 
-  function applyBoard3D() {
-    boardTilt = Math.max(8, Math.min(64, boardTilt));
-    boardZoom = Math.max(0.7, Math.min(1.18, boardZoom));
-    boardGridEl.style.setProperty("--board-rot", `${boardAngle}deg`);
-    boardGridEl.style.setProperty("--board-tilt", `${boardTilt}deg`);
-    boardGridEl.style.setProperty("--board-zoom", `${boardZoom.toFixed(2)}`);
+  function ensure3DInitialized() {
+    if (!window.Board3D || !window.THREE) return;
+    const container = document.getElementById("threeContainer");
+    if (!container) return;
+    window.Board3D.init(container, BOARD_TILES, getAnyTileImg, (tile) => {
+      if (!tile) return;
+      if (tile.type === "deed") inspectDeed(tile.deedId);
+      else {
+        const artUri = getSpecialTileImg(tile);
+        showSimpleModal(
+          "ข้อมูลช่องกระดาน",
+          tile.name,
+          `<div class="cardVisual"><img class="realSquareImg" src="${artUri}" alt="${tile.name}" /></div><p style="text-align:center;">${tile.desc}</p>`,
+        );
+      }
+    });
+    if (players.length) window.Board3D.syncPlayersAndHouses(players, ownership, DEED_BY_ID);
   }
 
   function setViewMode(mode) {
@@ -1546,7 +1701,12 @@
       btn.classList.toggle("active", btn.dataset.view === valid);
     });
     rotControls.style.display = valid === "3d" ? "inline-flex" : "none";
-    if (valid === "3d") applyBoard3D();
+    if (valid === "3d") {
+      ensure3DInitialized();
+      if (window.Board3D) window.Board3D.setActive(true);
+    } else if (window.Board3D) {
+      window.Board3D.setActive(false);
+    }
     try {
       localStorage.setItem("nirat_board_view", valid);
     } catch (_) {}
@@ -1557,88 +1717,20 @@
   });
 
   document.getElementById("rotLeftBtn").onclick = () => {
-    boardAngle -= 15;
-    applyBoard3D();
+    if (window.Board3D) window.Board3D.rotateBy(-Math.PI / 8);
   };
   document.getElementById("rotRightBtn").onclick = () => {
-    boardAngle += 15;
-    applyBoard3D();
-  };
-  document.getElementById("tiltUpBtn").onclick = () => {
-    boardTilt -= 8;
-    applyBoard3D();
-  };
-  document.getElementById("tiltDownBtn").onclick = () => {
-    boardTilt += 8;
-    applyBoard3D();
+    if (window.Board3D) window.Board3D.rotateBy(Math.PI / 8);
   };
   document.getElementById("zoomInBtn").onclick = () => {
-    boardZoom += 0.08;
-    applyBoard3D();
+    if (window.Board3D) window.Board3D.zoomBy(0.86);
   };
   document.getElementById("zoomOutBtn").onclick = () => {
-    boardZoom -= 0.08;
-    applyBoard3D();
+    if (window.Board3D) window.Board3D.zoomBy(1.16);
   };
   document.getElementById("rotResetBtn").onclick = () => {
-    boardAngle = -6;
-    boardTilt = 34;
-    boardZoom = 0.92;
-    applyBoard3D();
+    if (window.Board3D) window.Board3D.resetCamera();
   };
-
-  // ลากเมาส์หรือนิ้วบนกระดานในโหมด 3D เพื่อหมุนและปรับมุมก้ม-เงยได้อิสระ
-  let isDragging3D = false;
-  let dragMoved = false;
-  let lastX = 0;
-  let lastY = 0;
-
-  boardWrapEl.addEventListener("pointerdown", (e) => {
-    if (boardAppEl.dataset.view !== "3d") return;
-    if (e.target.closest("button")) return;
-    isDragging3D = true;
-    dragMoved = false;
-    lastX = e.clientX;
-    lastY = e.clientY;
-    boardWrapEl.classList.add("dragging");
-  });
-
-  window.addEventListener("pointermove", (e) => {
-    if (!isDragging3D) return;
-    const dx = e.clientX - lastX;
-    const dy = e.clientY - lastY;
-    if (Math.abs(dx) > 3 || Math.abs(dy) > 3) dragMoved = true;
-    boardAngle += dx * 0.35;
-    boardTilt -= dy * 0.25;
-    lastX = e.clientX;
-    lastY = e.clientY;
-    applyBoard3D();
-  });
-
-  const stopDrag3D = () => {
-    if (!isDragging3D) return;
-    isDragging3D = false;
-    boardWrapEl.classList.remove("dragging");
-    if (dragMoved) {
-      setTimeout(() => {
-        dragMoved = false;
-      }, 60);
-    }
-  };
-  window.addEventListener("pointerup", stopDrag3D);
-  window.addEventListener("pointercancel", stopDrag3D);
-
-  // ป้องกันการลั่นคลิกเปิดโฉนดตอนกำลังลากหมุนกระดาน 3D
-  boardGridEl.addEventListener(
-    "click",
-    (e) => {
-      if (dragMoved) {
-        e.stopPropagation();
-        e.preventDefault();
-      }
-    },
-    true,
-  );
 
   let savedView = "2d";
   try {

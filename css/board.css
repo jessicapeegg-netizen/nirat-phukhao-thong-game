@@ -202,68 +202,245 @@ body {
   transform-origin: center center;
 }
 
-/* ===== โหมด 3D (โต๊ะบอร์ดเกม 3 มิติ หมุนและปรับมุมได้อิสระ) ===== */
-.drag3dHint {
+/* ===== โหมด 3D แท้ด้วย Three.js + เมนูผู้เล่นแยกตามมุม + แผงควบคุมคู่-คี่/ซื้อ/ผ่าน ===== */
+.stage3dWrap {
   display: none;
-  text-align: center;
-  font-size: 12.5px;
-  font-weight: 700;
-  color: #fff3c7;
-  margin-bottom: 6px;
-  opacity: 0.9;
+  position: relative;
+  width: 100%;
+  height: min(78dvh, 760px);
+  min-height: 520px;
+  border-radius: 20px;
+  overflow: hidden;
+  border: 4px solid #43220a;
+  box-shadow: 0 18px 42px rgba(0, 0, 0, 0.42);
+  background: #4eb1c9;
 }
 
-.boardApp[data-view="3d"] .drag3dHint {
+.threeContainer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.hint3dPill {
+  position: absolute;
+  top: 10px;
+  left: 50%;
+  transform: translateX(-50%);
+  background: rgba(20, 32, 44, 0.72);
+  color: #fff6d6;
+  padding: 5px 14px;
+  border-radius: 99px;
+  font-size: 12px;
+  font-weight: 700;
+  pointer-events: none;
+  white-space: nowrap;
+  z-index: 10;
+}
+
+.boardApp[data-view="3d"] .bMain {
+  grid-template-columns: minmax(0, 1fr) 300px;
+  max-width: 1620px;
+}
+
+.boardApp[data-view="3d"] .stage3dWrap {
   display: block;
 }
 
-.boardApp[data-view="3d"] .boardWrap {
-  perspective: 1350px;
-  padding: 12px 12px 58px;
-  cursor: grab;
-  touch-action: none;
-}
-
-.boardApp[data-view="3d"] .boardWrap.dragging {
-  cursor: grabbing;
-}
-
 .boardApp[data-view="3d"] .boardGrid {
-  transform-style: preserve-3d;
-  transform: rotateX(var(--board-tilt, 34deg)) rotateZ(var(--board-rot, -6deg)) scale(var(--board-zoom, 0.92));
-  box-shadow:
-    0 8px 0 #3a1d08,
-    0 14px 0 #2b1405,
-    0 20px 0 #1f0d03,
-    0 36px 56px rgba(0, 0, 0, 0.6);
+  display: none;
 }
 
-.boardApp[data-view="3d"] .boardWrap.dragging .boardGrid {
-  transition: none;
+/* เมนูผู้เล่นแยกชัดเจนตาม 4 มุมหน้าจอ 3D */
+.cornerHuds {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 12;
 }
 
-.boardApp[data-view="3d"] .tile {
-  transform-style: preserve-3d;
-  box-shadow: 0 3px 0 rgba(77, 42, 16, 0.55);
+.cornerCard {
+  position: absolute;
+  pointer-events: auto;
+  min-width: 172px;
+  max-width: 210px;
+  background: rgba(255, 249, 235, 0.94);
+  border: 3px solid var(--wood-mid);
+  border-radius: 16px;
+  padding: 8px 10px;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);
+  transition: transform 0.2s, box-shadow 0.2s, border-color 0.2s;
 }
 
-.boardApp[data-view="3d"] .tile:hover {
-  transform: translateZ(14px) scale(1.04);
-  box-shadow: 0 14px 20px rgba(0, 0, 0, 0.4);
+.cornerCard.active {
+  border-color: #ffbe44;
+  background: #fff7dc;
+  transform: scale(1.04);
+  box-shadow: 0 0 0 3px rgba(255, 212, 92, 0.7), 0 10px 24px rgba(0, 0, 0, 0.35);
 }
 
-.boardApp[data-view="3d"] .tile.activeTile {
-  transform: translateZ(10px);
+.cornerCard.bankrupt {
+  opacity: 0.45;
+  filter: grayscale(0.8);
 }
 
-.boardApp[data-view="3d"] .token {
-  transform: translateZ(18px) rotateX(calc(var(--board-tilt, 34deg) * -1)) scale(1.18);
-  box-shadow: 0 8px 10px rgba(0, 0, 0, 0.55);
+.cornerCard.pos-0 { bottom: 12px; left: 12px; }
+.cornerCard.pos-1 { top: 44px; left: 12px; }
+.cornerCard.pos-2 { top: 44px; right: 12px; }
+.cornerCard.pos-3 { bottom: 12px; right: 12px; }
+.cornerCard.pos-4 { top: 44px; left: 50%; transform: translateX(-50%); }
+
+.ccHead {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-bottom: 4px;
 }
 
-.boardApp[data-view="3d"] .boardCenter {
-  transform: translateZ(4px);
-  box-shadow: inset 0 0 18px rgba(77, 42, 16, 0.25);
+.ccAvatar {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 16px;
+  color: #fff;
+  flex-shrink: 0;
+}
+
+.ccName {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--wood-dark);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ccMoney {
+  font-size: 15px;
+  font-weight: 800;
+  color: #1c6b3a;
+}
+
+.ccMeta {
+  font-size: 11px;
+  color: #7c5634;
+}
+
+/* แผงควบคุมในเมนูตัวเอง (ทอยเต๋า + เลือก คู่/คี่/ปกติ + กดซื้อ/ผ่าน/จบตา) */
+.selfControlDock {
+  position: absolute;
+  bottom: 12px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 15;
+  background: rgba(77, 42, 16, 0.94);
+  border: 2.5px solid var(--gold);
+  border-radius: 18px;
+  padding: 10px 14px;
+  color: #fff6d6;
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.45);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  max-width: calc(100% - 24px);
+}
+
+.selfDockTop {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.selfTurnLabel {
+  font-size: 13px;
+  font-weight: 800;
+  color: var(--gold);
+}
+
+.diceModeGroup {
+  display: inline-flex;
+  background: rgba(255, 249, 235, 0.16);
+  border: 1.5px solid var(--gold);
+  border-radius: 99px;
+  padding: 2px;
+  gap: 3px;
+}
+
+.boardCenter .diceModeGroup {
+  background: rgba(77, 42, 16, 0.1);
+  border-color: var(--wood-mid);
+}
+
+.dmBtn {
+  border: none;
+  background: transparent;
+  color: #fff6d6;
+  font-family: var(--font);
+  font-size: 12px;
+  font-weight: 800;
+  padding: 4px 10px;
+  border-radius: 99px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.boardCenter .dmBtn {
+  color: var(--wood-dark);
+}
+
+.dmBtn.active {
+  background: var(--gold);
+  color: var(--wood-dark);
+}
+
+.dmBtn:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.selfDockActions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+
+.diceMini {
+  width: 40px;
+  height: 40px;
+  border-radius: 11px;
+  background: #fff;
+  color: var(--wood-dark);
+  border: 2px solid var(--gold);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  font-weight: 800;
+}
+
+.quickActionBar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+@media (max-width: 900px) {
+  .cornerCard {
+    min-width: 132px;
+    padding: 6px 8px;
+  }
+  .ccName { font-size: 11.5px; }
+  .ccMoney { font-size: 13px; }
+  .hint3dPill { display: none; }
 }
 
 /* ===== โหมด Top View (ซ้าย: ผู้เล่น | กลาง: กระดานมุมสูง | ขวา: โฉนด & บันทึก) ===== */
@@ -776,8 +953,8 @@ body {
 
 .playerSetupRow {
   display: grid;
-  grid-template-columns: 28px 1fr 110px;
-  gap: 8px;
+  grid-template-columns: 28px 1fr 125px 102px;
+  gap: 6px;
   align-items: center;
 }
 

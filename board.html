@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/board.css?v=20261225-15" />
+  <link rel="stylesheet" href="css/board.css?v=20261225-16" />
 </head>
 <body>
   <div class="boardApp">
@@ -27,11 +27,9 @@
         <div class="rotControls" id="rotControls" style="display:none;">
           <button type="button" class="bBtn bBtnGhost bBtnSm" id="rotLeftBtn" title="หมุนซ้าย">↺</button>
           <button type="button" class="bBtn bBtnGhost bBtnSm" id="rotRightBtn" title="หมุนขวา">↻</button>
-          <button type="button" class="bBtn bBtnGhost bBtnSm" id="tiltUpBtn" title="ปรับมุมเงยขึ้น">⬆️</button>
-          <button type="button" class="bBtn bBtnGhost bBtnSm" id="tiltDownBtn" title="ปรับมุมก้มลง">⬇️</button>
           <button type="button" class="bBtn bBtnGhost bBtnSm" id="zoomOutBtn" title="ซูมออก">➖</button>
           <button type="button" class="bBtn bBtnGhost bBtnSm" id="zoomInBtn" title="ซูมเข้า">➕</button>
-          <button type="button" class="bBtn bBtnGhost bBtnSm" id="rotResetBtn" title="รีเซ็ตมุม 3D">⟳</button>
+          <button type="button" class="bBtn bBtnGhost bBtnSm" id="rotResetBtn" title="คืนมุมกล้อง 3D">⟳</button>
         </div>
         <span class="bRoomBadge" id="roomBadge" style="display:none;">🌐 ห้อง ----</span>
         <span class="bTimer" id="timerBadge">⏱️ ไม่จำกัดเวลา</span>
@@ -44,12 +42,39 @@
     <!-- พื้นที่หลัก: กระดาน 32 ช่อง + แผงผู้เล่นและควบคุม -->
     <main class="bMain">
       <section class="boardWrap" id="boardWrap">
-        <div class="drag3dHint" id="drag3dHint">🧊 ลากบนพื้นที่กระดานเพื่อหมุนและปรับมุม 3D อิสระ</div>
+        <!-- พื้นที่ 3D Three.js แท้ + เมนูผู้เล่นแยกตามมุม + แผงควบคุมตัวเอง (แสดงในโหมด 3D) -->
+        <div class="stage3dWrap" id="stage3dWrap">
+          <div id="threeContainer" class="threeContainer"></div>
+          <div class="hint3dPill">🧊 ลากเพื่อหมุน 360° • เลื่อนลูกกลิ้งเพื่อซูม • แตะช่องเพื่อดูโฉนด</div>
+          <div id="cornerHuds" class="cornerHuds"></div>
+          <div class="selfControlDock" id="selfControlDock">
+            <div class="selfDockTop">
+              <span class="selfTurnLabel" id="selfTurnLabel">เตรียมพร้อม</span>
+              <div class="diceModeGroup" id="diceModeGroup3d">
+                <button type="button" class="dmBtn active" data-dmode="normal">🎲 ปกติ</button>
+                <button type="button" class="dmBtn" data-dmode="even">⚡ คู่ (<span class="oeCount">3</span>)</button>
+                <button type="button" class="dmBtn" data-dmode="odd">⚡ คี่ (<span class="oeCount">3</span>)</button>
+              </div>
+            </div>
+            <div class="selfDockActions">
+              <div class="diceMini" id="diceBox3d">🎲</div>
+              <button type="button" id="rollBtn3d" class="bBtn bBtnPrimary">ทอยลูกเต๋า</button>
+              <div id="quickActionBar" class="quickActionBar"></div>
+              <button type="button" id="endTurnBtn3d" class="bBtn bBtnSecondary" style="display:none;">จบตา ➜</button>
+            </div>
+          </div>
+        </div>
+
         <div class="boardGrid" id="boardGrid">
-          <!-- กลางกระดาน: แผงทอยลูกเต๋า + ปุ่มจั่วการ์ด + บันทึกเหตุการณ์ -->
+          <!-- กลางกระดาน (โหมด 2D / Top View): แผงทอยลูกเต๋า + คู่-คี่ -->
           <div class="boardCenter">
             <div class="centerTitle">เกมการเดินทางสู่เจดีย์ภูเขาทอง</div>
             <div class="turnBanner" id="turnBanner">เตรียมพร้อมเริ่มเกม</div>
+            <div class="diceModeGroup" id="diceModeGroup2d">
+              <button type="button" class="dmBtn active" data-dmode="normal">🎲 ปกติ</button>
+              <button type="button" class="dmBtn" data-dmode="even">⚡ คู่ (<span class="oeCount">3</span>)</button>
+              <button type="button" class="dmBtn" data-dmode="odd">⚡ คี่ (<span class="oeCount">3</span>)</button>
+            </div>
             <div class="diceArea">
               <div class="diceBox" id="diceBox">🎲</div>
               <button id="rollBtn" type="button" class="bBtn bBtnPrimary bBtnLg" disabled>ทอยลูกเต๋า</button>
@@ -232,15 +257,18 @@
     </div>
   </div>
 
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
   <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
-  <script src="js/config.js?v=20261225-15"></script>
-  <script src="js/stages.js?v=20261225-15"></script>
-  <script src="js/cards-data.js?v=20261225-15"></script>
-  <script src="js/artwork.js?v=20261225-15"></script>
-  <script src="js/audio.js?v=20261225-15"></script>
-  <script src="js/speech.js?v=20261225-15"></script>
-  <script src="js/sheets.js?v=20261225-15"></script>
-  <script src="js/online-room.js?v=20261225-15"></script>
-  <script src="js/board-game.js?v=20261225-15"></script>
+  <script src="js/config.js?v=20261225-16"></script>
+  <script src="js/stages.js?v=20261225-16"></script>
+  <script src="js/cards-data.js?v=20261225-16"></script>
+  <script src="js/artwork.js?v=20261225-16"></script>
+  <script src="js/audio.js?v=20261225-16"></script>
+  <script src="js/speech.js?v=20261225-16"></script>
+  <script src="js/sheets.js?v=20261225-16"></script>
+  <script src="js/board-3d.js?v=20261225-16"></script>
+  <script src="js/online-room.js?v=20261225-16"></script>
+  <script src="js/board-game.js?v=20261225-16"></script>
 </body>
 </html>
