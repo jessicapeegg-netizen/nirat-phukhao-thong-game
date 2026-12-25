@@ -293,7 +293,9 @@ body {
 .boardCenter {
   grid-column: 2 / 9;
   grid-row: 2 / 9;
-  background: radial-gradient(circle at center, #fffaf0 0%, #f4e2bd 100%);
+  background:
+    linear-gradient(180deg, rgba(255, 250, 238, 0.86) 0%, rgba(244, 226, 189, 0.9) 100%),
+    url("../assets/board/cover.jpg") center / cover no-repeat;
   border: 3px solid #9e6b3b;
   border-radius: 14px;
   padding: 14px;
@@ -650,26 +652,44 @@ body {
 .cardVisual {
   display: flex;
   justify-content: center;
+  align-items: center;
+  gap: 12px;
   margin: 4px 0 10px;
 }
 
-.cardVisual img {
-  width: 112px;
-  height: 112px;
-  border-radius: 18px;
+.cardVisual .realCardImg {
+  width: min(230px, 60vw);
+  height: auto;
+  aspect-ratio: 380 / 530;
+  object-fit: cover;
+  border-radius: 14px;
   border: 3px solid #9e6b3b;
-  background: #fffdf5;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.22);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.32);
+}
+
+.cardVisual .realCardImg.miniBack {
+  width: min(140px, 32vw);
+  opacity: 0.92;
+  transform: rotate(-3deg);
+}
+
+.cardVisual .realSquareImg {
+  width: 140px;
+  height: 140px;
+  object-fit: cover;
+  border-radius: 16px;
+  border: 3px solid #9e6b3b;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);
 }
 
 .bModal.goldTheme .cardVisual img {
   border-color: #c58214;
-  box-shadow: 0 8px 24px rgba(245, 183, 38, 0.45);
+  box-shadow: 0 8px 24px rgba(245, 183, 38, 0.5);
 }
 
 .bModal.blackTheme .cardVisual img {
   border-color: #ff6b6b;
-  box-shadow: 0 8px 24px rgba(214, 69, 69, 0.45);
+  box-shadow: 0 8px 24px rgba(214, 69, 69, 0.5);
 }
 
 .cardVerse {
@@ -684,26 +704,44 @@ body {
 .bModal.blackTheme .cardVisual {
   display: flex;
   justify-content: center;
+  align-items: center;
+  gap: 12px;
   margin: 4px 0 10px;
 }
 
-.cardVisual img {
-  width: 112px;
-  height: 112px;
-  border-radius: 18px;
+.cardVisual .realCardImg {
+  width: min(230px, 60vw);
+  height: auto;
+  aspect-ratio: 380 / 530;
+  object-fit: cover;
+  border-radius: 14px;
   border: 3px solid #9e6b3b;
-  background: #fffdf5;
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.22);
+  box-shadow: 0 10px 26px rgba(0, 0, 0, 0.32);
+}
+
+.cardVisual .realCardImg.miniBack {
+  width: min(140px, 32vw);
+  opacity: 0.92;
+  transform: rotate(-3deg);
+}
+
+.cardVisual .realSquareImg {
+  width: 140px;
+  height: 140px;
+  object-fit: cover;
+  border-radius: 16px;
+  border: 3px solid #9e6b3b;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.28);
 }
 
 .bModal.goldTheme .cardVisual img {
   border-color: #c58214;
-  box-shadow: 0 8px 24px rgba(245, 183, 38, 0.45);
+  box-shadow: 0 8px 24px rgba(245, 183, 38, 0.5);
 }
 
 .bModal.blackTheme .cardVisual img {
   border-color: #ff6b6b;
-  box-shadow: 0 8px 24px rgba(214, 69, 69, 0.45);
+  box-shadow: 0 8px 24px rgba(214, 69, 69, 0.5);
 }
 
 .cardVerse {
