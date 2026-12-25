@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/board.css?v=20261225-8" />
+  <link rel="stylesheet" href="css/board.css?v=20261225-9" />
 </head>
 <body>
   <div class="boardApp">
@@ -53,12 +53,11 @@
               <div class="deckPill gold">🟨 การ์ดสมถวิล (25 ใบ)</div>
               <div class="deckPill black">⬛ การ์ดตกอับ (25 ใบ)</div>
             </div>
-            <div class="logBox" id="logBox"></div>
           </div>
         </div>
       </section>
 
-      <!-- แผงด้านข้าง: รายชื่อผู้เล่น เงิน โฉนดที่ถือครอง -->
+      <!-- แผงด้านข้าง: รายชื่อผู้เล่น เงิน โฉนด และบันทึกเหตุการณ์ -->
       <aside class="bSidebar">
         <div class="sideCard">
           <h2>👥 ผู้เล่นและทรัพย์สิน</h2>
@@ -67,6 +66,10 @@
         <div class="sideCard">
           <h2>📜 โฉนดของตาปัจจุบัน (แตะเพื่อขายฉุกเฉิน)</h2>
           <div id="ownedDeedsList" class="ownedList">ยังไม่มีโฉนดที่ดิน</div>
+        </div>
+        <div class="sideCard">
+          <h2>📋 บันทึกเหตุการณ์</h2>
+          <div class="logBox" id="logBox"></div>
         </div>
       </aside>
     </main>
