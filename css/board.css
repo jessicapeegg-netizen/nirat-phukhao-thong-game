@@ -269,6 +269,7 @@ body {
 /* ===== โหมด Top View (ซ้าย: ผู้เล่น | กลาง: กระดานมุมสูง | ขวา: โฉนด & บันทึก) ===== */
 .boardApp[data-view="top"] .bMain {
   grid-template-columns: 270px minmax(0, 1fr) 290px;
+  grid-template-rows: auto 1fr;
   max-width: 1620px;
   align-items: start;
 }
