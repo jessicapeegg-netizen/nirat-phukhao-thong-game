@@ -35,21 +35,28 @@
     log.prepend(div);
   }
 
+  const IMG_VER = "v=7";
   const SPECIAL_TILE_IMG = {
-    start: "assets/board/tile_start.jpg",
-    skip: "assets/board/tile_skip.jpg",
-    gold: "assets/board/tile_gold.jpg",
-    black: "assets/board/tile_black.jpg",
-    robber: "assets/board/tile_robber.jpg",
-    relic: "assets/board/tile_relic.jpg",
+    start: `assets/board/tile_start.jpg?${IMG_VER}`,
+    skip: `assets/board/tile_skip.jpg?${IMG_VER}`,
+    gold: `assets/board/tile_gold.jpg?${IMG_VER}`,
+    black: `assets/board/tile_black.jpg?${IMG_VER}`,
+    robber: `assets/board/tile_robber.jpg?${IMG_VER}`,
+    relic: `assets/board/tile_relic.jpg?${IMG_VER}`,
   };
+
+  function getSpecialTileImg(tile) {
+    if (tile.index === 16) return `assets/board/tile_lucky.jpg?${IMG_VER}`;
+    if (tile.index === 22) return `assets/board/tile_dream.jpg?${IMG_VER}`;
+    return SPECIAL_TILE_IMG[tile.type] || `assets/board/tile_start.jpg?${IMG_VER}`;
+  }
 
   function pad2(n) {
     return String(n).padStart(2, "0");
   }
 
   function getDeedTileImg(deedId) {
-    return `assets/board/tile_deed_${pad2(deedId)}.jpg`;
+    return `assets/board/tile_deed_${pad2(deedId)}.jpg?${IMG_VER}`;
   }
 
   function getDeedCardImg(deedId) {
@@ -92,7 +99,7 @@
         el.onclick = () => inspectDeed(d.id);
       } else {
         el.classList.add(`special-${tile.type}`);
-        const artUri = SPECIAL_TILE_IMG[tile.type] || "assets/board/tile_start.jpg";
+        const artUri = getSpecialTileImg(tile);
         el.innerHTML = `
           <img class="tileArt" src="${artUri}" alt="${tile.name}" loading="lazy" />
           <div class="tileName">${tile.short}</div>
