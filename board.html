@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/board.css?v=20261225-9" />
+  <link rel="stylesheet" href="css/board.css?v=20261225-10" />
 </head>
 <body>
   <div class="boardApp">
@@ -26,8 +26,12 @@
         </div>
         <div class="rotControls" id="rotControls" style="display:none;">
           <button type="button" class="bBtn bBtnGhost bBtnSm" id="rotLeftBtn" title="หมุนซ้าย">↺</button>
-          <button type="button" class="bBtn bBtnGhost bBtnSm" id="rotResetBtn" title="รีเซ็ตมุม">⟳</button>
           <button type="button" class="bBtn bBtnGhost bBtnSm" id="rotRightBtn" title="หมุนขวา">↻</button>
+          <button type="button" class="bBtn bBtnGhost bBtnSm" id="tiltUpBtn" title="ปรับมุมเงยขึ้น">⬆️</button>
+          <button type="button" class="bBtn bBtnGhost bBtnSm" id="tiltDownBtn" title="ปรับมุมก้มลง">⬇️</button>
+          <button type="button" class="bBtn bBtnGhost bBtnSm" id="zoomOutBtn" title="ซูมออก">➖</button>
+          <button type="button" class="bBtn bBtnGhost bBtnSm" id="zoomInBtn" title="ซูมเข้า">➕</button>
+          <button type="button" class="bBtn bBtnGhost bBtnSm" id="rotResetBtn" title="รีเซ็ตมุม 3D">⟳</button>
         </div>
         <span class="bTimer" id="timerBadge">⏱️ ไม่จำกัดเวลา</span>
         <button id="boardRulesBtn" type="button" class="bBtn bBtnGhost">📖 กติกา</button>
@@ -38,7 +42,8 @@
 
     <!-- พื้นที่หลัก: กระดาน 32 ช่อง + แผงผู้เล่นและควบคุม -->
     <main class="bMain">
-      <section class="boardWrap">
+      <section class="boardWrap" id="boardWrap">
+        <div class="drag3dHint" id="drag3dHint">🧊 ลากบนพื้นที่กระดานเพื่อหมุนและปรับมุม 3D อิสระ</div>
         <div class="boardGrid" id="boardGrid">
           <!-- กลางกระดาน: แผงทอยลูกเต๋า + ปุ่มจั่วการ์ด + บันทึกเหตุการณ์ -->
           <div class="boardCenter">
@@ -59,15 +64,15 @@
 
       <!-- แผงด้านข้าง: รายชื่อผู้เล่น เงิน โฉนด และบันทึกเหตุการณ์ -->
       <aside class="bSidebar">
-        <div class="sideCard">
+        <div class="sideCard playersCard">
           <h2>👥 ผู้เล่นและทรัพย์สิน</h2>
           <div id="playersList" class="playersList"></div>
         </div>
-        <div class="sideCard">
+        <div class="sideCard deedsCard">
           <h2>📜 โฉนดของตาปัจจุบัน (แตะเพื่อขายฉุกเฉิน)</h2>
           <div id="ownedDeedsList" class="ownedList">ยังไม่มีโฉนดที่ดิน</div>
         </div>
-        <div class="sideCard">
+        <div class="sideCard logCard">
           <h2>📋 บันทึกเหตุการณ์</h2>
           <div class="logBox" id="logBox"></div>
         </div>
@@ -154,6 +159,6 @@
   <script src="js/artwork.js?v=20261225-6"></script>
   <script src="js/audio.js?v=20261225-6"></script>
   <script src="js/sheets.js?v=20261225-6"></script>
-  <script src="js/board-game.js?v=20261225-8"></script>
+  <script src="js/board-game.js?v=20261225-10"></script>
 </body>
 </html>

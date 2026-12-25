@@ -791,14 +791,21 @@
   };
   document.getElementById("playAgainBoardBtn").onclick = () => window.location.reload();
 
-  // ระบบสลับมุมมอง 2D / 3D / Top View + หมุนองศากระดานในโหมด 3D
+  // ระบบสลับมุมมอง 2D / 3D / Top View + หมุน/ปรับมุมก้มเงย/ซูม/ลากอิสระในโหมด 3D
   const boardAppEl = document.querySelector(".boardApp");
+  const boardWrapEl = document.getElementById("boardWrap");
   const boardGridEl = document.getElementById("boardGrid");
   const rotControls = document.getElementById("rotControls");
   let boardAngle = -6;
+  let boardTilt = 34;
+  let boardZoom = 0.92;
 
-  function applyBoardAngle() {
+  function applyBoard3D() {
+    boardTilt = Math.max(8, Math.min(64, boardTilt));
+    boardZoom = Math.max(0.7, Math.min(1.18, boardZoom));
     boardGridEl.style.setProperty("--board-rot", `${boardAngle}deg`);
+    boardGridEl.style.setProperty("--board-tilt", `${boardTilt}deg`);
+    boardGridEl.style.setProperty("--board-zoom", `${boardZoom.toFixed(2)}`);
   }
 
   function setViewMode(mode) {
@@ -808,7 +815,7 @@
       btn.classList.toggle("active", btn.dataset.view === valid);
     });
     rotControls.style.display = valid === "3d" ? "inline-flex" : "none";
-    if (valid === "3d") applyBoardAngle();
+    if (valid === "3d") applyBoard3D();
     try {
       localStorage.setItem("nirat_board_view", valid);
     } catch (_) {}
@@ -820,16 +827,87 @@
 
   document.getElementById("rotLeftBtn").onclick = () => {
     boardAngle -= 15;
-    applyBoardAngle();
+    applyBoard3D();
   };
   document.getElementById("rotRightBtn").onclick = () => {
     boardAngle += 15;
-    applyBoardAngle();
+    applyBoard3D();
+  };
+  document.getElementById("tiltUpBtn").onclick = () => {
+    boardTilt -= 8;
+    applyBoard3D();
+  };
+  document.getElementById("tiltDownBtn").onclick = () => {
+    boardTilt += 8;
+    applyBoard3D();
+  };
+  document.getElementById("zoomInBtn").onclick = () => {
+    boardZoom += 0.08;
+    applyBoard3D();
+  };
+  document.getElementById("zoomOutBtn").onclick = () => {
+    boardZoom -= 0.08;
+    applyBoard3D();
   };
   document.getElementById("rotResetBtn").onclick = () => {
     boardAngle = -6;
-    applyBoardAngle();
+    boardTilt = 34;
+    boardZoom = 0.92;
+    applyBoard3D();
   };
+
+  // ลากเมาส์หรือนิ้วบนกระดานในโหมด 3D เพื่อหมุนและปรับมุมก้ม-เงยได้อิสระ
+  let isDragging3D = false;
+  let dragMoved = false;
+  let lastX = 0;
+  let lastY = 0;
+
+  boardWrapEl.addEventListener("pointerdown", (e) => {
+    if (boardAppEl.dataset.view !== "3d") return;
+    if (e.target.closest("button")) return;
+    isDragging3D = true;
+    dragMoved = false;
+    lastX = e.clientX;
+    lastY = e.clientY;
+    boardWrapEl.classList.add("dragging");
+  });
+
+  window.addEventListener("pointermove", (e) => {
+    if (!isDragging3D) return;
+    const dx = e.clientX - lastX;
+    const dy = e.clientY - lastY;
+    if (Math.abs(dx) > 3 || Math.abs(dy) > 3) dragMoved = true;
+    boardAngle += dx * 0.35;
+    boardTilt -= dy * 0.25;
+    lastX = e.clientX;
+    lastY = e.clientY;
+    applyBoard3D();
+  });
+
+  const stopDrag3D = () => {
+    if (!isDragging3D) return;
+    isDragging3D = false;
+    boardWrapEl.classList.remove("dragging");
+    if (dragMoved) {
+      setTimeout(() => {
+        dragMoved = false;
+      }, 60);
+    }
+  };
+  window.addEventListener("pointerup", stopDrag3D);
+  window.addEventListener("pointercancel", stopDrag3D);
+
+  // ป้องกันการลั่นคลิกเปิดโฉนดตอนกำลังลากหมุนกระดาน 3D
+  boardGridEl.addEventListener(
+    "click",
+    (e) => {
+      if (dragMoved) {
+        e.stopPropagation();
+        e.preventDefault();
+      }
+    },
+    true,
+  );
 
   let savedView = "2d";
   try {

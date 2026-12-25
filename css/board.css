@@ -202,20 +202,44 @@ body {
   transform-origin: center center;
 }
 
-/* ===== โหมด 3D (โต๊ะบอร์ดเกม 3 มิติ) ===== */
+/* ===== โหมด 3D (โต๊ะบอร์ดเกม 3 มิติ หมุนและปรับมุมได้อิสระ) ===== */
+.drag3dHint {
+  display: none;
+  text-align: center;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: #fff3c7;
+  margin-bottom: 6px;
+  opacity: 0.9;
+}
+
+.boardApp[data-view="3d"] .drag3dHint {
+  display: block;
+}
+
 .boardApp[data-view="3d"] .boardWrap {
   perspective: 1350px;
-  padding: 26px 12px 54px;
+  padding: 12px 12px 58px;
+  cursor: grab;
+  touch-action: none;
+}
+
+.boardApp[data-view="3d"] .boardWrap.dragging {
+  cursor: grabbing;
 }
 
 .boardApp[data-view="3d"] .boardGrid {
   transform-style: preserve-3d;
-  transform: rotateX(34deg) rotateZ(var(--board-rot, -6deg)) scale(0.92);
+  transform: rotateX(var(--board-tilt, 34deg)) rotateZ(var(--board-rot, -6deg)) scale(var(--board-zoom, 0.92));
   box-shadow:
     0 8px 0 #3a1d08,
     0 14px 0 #2b1405,
     0 20px 0 #1f0d03,
     0 36px 56px rgba(0, 0, 0, 0.6);
+}
+
+.boardApp[data-view="3d"] .boardWrap.dragging .boardGrid {
+  transition: none;
 }
 
 .boardApp[data-view="3d"] .tile {
@@ -233,7 +257,7 @@ body {
 }
 
 .boardApp[data-view="3d"] .token {
-  transform: translateZ(18px) rotateX(-34deg) scale(1.18);
+  transform: translateZ(18px) rotateX(calc(var(--board-tilt, 34deg) * -1)) scale(1.18);
   box-shadow: 0 8px 10px rgba(0, 0, 0, 0.55);
 }
 
@@ -242,15 +266,40 @@ body {
   box-shadow: inset 0 0 18px rgba(77, 42, 16, 0.25);
 }
 
-/* ===== โหมด Top View (มุมมองจากด้านบนเต็มจอ) ===== */
+/* ===== โหมด Top View (ซ้าย: ผู้เล่น | กลาง: กระดานมุมสูง | ขวา: โฉนด & บันทึก) ===== */
 .boardApp[data-view="top"] .bMain {
-  grid-template-columns: 1fr;
-  max-width: 1120px;
+  grid-template-columns: 270px minmax(0, 1fr) 290px;
+  max-width: 1620px;
+  align-items: start;
+}
+
+.boardApp[data-view="top"] .bSidebar {
+  display: contents;
+}
+
+.boardApp[data-view="top"] .playersCard {
+  grid-column: 1;
+  grid-row: 1 / span 2;
+}
+
+.boardApp[data-view="top"] .boardWrap {
+  grid-column: 2;
+  grid-row: 1 / span 2;
+}
+
+.boardApp[data-view="top"] .deedsCard {
+  grid-column: 3;
+  grid-row: 1;
+}
+
+.boardApp[data-view="top"] .logCard {
+  grid-column: 3;
+  grid-row: 2;
 }
 
 .boardApp[data-view="top"] .boardGrid {
-  width: min(92vh, 94vw, 940px);
-  min-width: 560px;
+  width: min(86vh, 100%, 860px);
+  min-width: 540px;
   gap: 3px;
   border-width: 6px;
   box-shadow: 0 0 0 3px var(--gold), 0 14px 36px rgba(0, 0, 0, 0.42);
@@ -263,9 +312,21 @@ body {
   border-width: 2.5px;
 }
 
-.boardApp[data-view="top"] .bSidebar {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+@media (max-width: 1220px) {
+  .boardApp[data-view="top"] .bMain {
+    grid-template-columns: 1fr;
+  }
+  .boardApp[data-view="top"] .bSidebar {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  }
+  .boardApp[data-view="top"] .playersCard,
+  .boardApp[data-view="top"] .boardWrap,
+  .boardApp[data-view="top"] .deedsCard,
+  .boardApp[data-view="top"] .logCard {
+    grid-column: auto;
+    grid-row: auto;
+  }
 }
 
 .tile {
