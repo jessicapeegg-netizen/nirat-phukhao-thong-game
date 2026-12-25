@@ -1,0 +1,692 @@
+// เอ็นจินเกมหลัก นิราศภูเขาทอง: ล่องเรือผจญภัย
+(() => {
+  const CFG = window.GAME_CONFIG;
+  const stages = window.GAME_STAGES.map((s) => ({ ...s, done: false, correct: false }));
+
+  const canvas = document.getElementById("canvas");
+  const ctx = canvas.getContext("2d");
+
+  let W = 0;
+  let H = 0;
+  let DPR = 1;
+
+  function resize() {
+    DPR = Math.min(2, window.devicePixelRatio || 1);
+    W = canvas.clientWidth || window.innerWidth;
+    H = canvas.clientHeight || window.innerHeight;
+    canvas.width = W * DPR;
+    canvas.height = H * DPR;
+    ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+  }
+
+  window.addEventListener("resize", () => {
+    resize();
+    setTimeout(updateMapMetrics, 0);
+  });
+  resize();
+
+  const worldW = stages[stages.length - 1].x + 680;
+  const riverY = () => H * 0.68;
+
+  const player = { x: 150, y: 0, vy: 0, onWater: true, dir: 1, hitCool: 0 };
+  const keys = {};
+  let cam = 0;
+  let score = 0;
+  let lotus = 0;
+  let totalLotusCollected = 0;
+  let life = CFG.INITIAL_LIFE;
+  let currentStage = null;
+  let locked = false;
+  let started = false;
+  let gameEnded = false;
+  let selectedChoice = 0;
+  let studentInfo = { name: "", room: "", no: "" };
+  let finalResult = null;
+  let loopStarted = false;
+
+  // กระจายดอกบัว 72 ดอกตามแนวแม่น้ำ
+  const lotusHeights = [
+    -112, -45, -82, 16, -132, -64, -24, -104, 8, -90, -50, -120, -12, -74, -136, -34,
+    -100, 12, -56, -116, -24, -86, -128, -42, -6, -96, -66, -124, -20, -80, -110, -36,
+  ];
+  const lotusItems = Array.from({ length: CFG.LOTUS_COUNT }, (_, i) => ({
+    x: 420 + i * ((worldW - 920) / Math.max(1, CFG.LOTUS_COUNT - 1)),
+    y: lotusHeights[i % lotusHeights.length],
+    got: false,
+  }));
+
+  // อุปสรรคในแม่น้ำ (วางห่างจากจุดด่านคำถามเพื่อไม่ให้ชนระหว่างเปิดคำถาม)
+  const obstacleTypes = ["rock", "grass", "log"];
+  const obstacleXs = [900, 1950, 3500, 5050, 6620, 8680, 10260, 12840];
+  const obstacles = obstacleXs.map((x, i) => ({
+    x,
+    type: obstacleTypes[i % obstacleTypes.length],
+  }));
+
+  function toast(text) {
+    const el = document.getElementById("toast");
+    el.textContent = text;
+    el.style.display = "block";
+    clearTimeout(toast._t);
+    toast._t = setTimeout(() => {
+      el.style.display = "none";
+    }, 1700);
+  }
+
+  function initStaticUi() {
+    document.getElementById("lotusIconTop").src = window.GameArt.lotusDataUri;
+    document.getElementById("startLotus").src = window.GameArt.lotusDataUri;
+    document.getElementById("lotusGoalText").textContent = CFG.LOTUS_FOR_EXTRA_LIFE;
+    document.getElementById("lotusGoalText2").textContent = CFG.LOTUS_FOR_EXTRA_LIFE;
+    document.getElementById("lotusGoalHint").textContent = CFG.LOTUS_FOR_EXTRA_LIFE;
+
+    const hintEl = document.getElementById("sheetConfigStatus");
+    if ((CFG.GOOGLE_SCRIPT_URL || "").trim()) {
+      hintEl.textContent = "✅ เชื่อมต่อระบบบันทึกคะแนน Google Sheet พร้อมใช้งาน";
+    } else {
+      hintEl.textContent = "ℹ️ โหมดทดลองเล่น (ยังไม่ได้ใส่ GOOGLE_SCRIPT_URL ใน js/config.js)";
+    }
+  }
+
+  function buildMap() {
+    const row = document.getElementById("mapRow");
+    row.innerHTML = "";
+    stages.forEach((s, i) => {
+      const art = window.GameArt.getLandmarkDataUri(s.iconTheme);
+      const div = document.createElement("div");
+      div.className = "mapitem";
+      div.innerHTML = `
+        <img src="${art.uri}" alt="${s.name}">
+        <span class="mapName" title="${s.name}">${s.name}</span>
+        <div class="dot" id="dot${i}">${i + 1}</div>
+      `;
+      row.appendChild(div);
+    });
+    requestAnimationFrame(updateMapMetrics);
+  }
+
+  function updateMapMetrics() {
+    const row = document.getElementById("mapRow");
+    const map = document.getElementById("mapBox");
+    const first = row.querySelector(".mapitem");
+    const itemW = first ? first.getBoundingClientRect().width : 82;
+    const trackLeft = itemW / 2;
+    const trackWidth = Math.max(0, row.scrollWidth - itemW);
+    map.style.setProperty("--track-left", trackLeft + "px");
+    map.style.setProperty("--track-width", trackWidth + "px");
+  }
+
+  function updateHud() {
+    document.getElementById("scoreText").textContent = score;
+    document.getElementById("lotusText").textContent = lotus;
+    document.getElementById("lotusText2").textContent = lotus;
+
+    const hearts = "❤️".repeat(Math.max(0, life));
+    const emptyHearts = "♡".repeat(Math.max(0, CFG.INITIAL_LIFE - life));
+    document.getElementById("lifeText").textContent = hearts + emptyHearts;
+
+    const pctLotus = Math.min(100, (lotus / CFG.LOTUS_FOR_EXTRA_LIFE) * 100);
+    document.getElementById("lotusBar").style.width = pctLotus + "%";
+    document.getElementById("exchangeBtn").disabled =
+      lotus < CFG.LOTUS_FOR_EXTRA_LIFE || life >= CFG.MAX_LIFE;
+
+    let idx = stages.findIndex((s) => !s.done);
+    if (idx < 0) idx = stages.length - 1;
+
+    const row = document.getElementById("mapRow");
+    const first = row.querySelector(".mapitem");
+    const itemW = first ? first.getBoundingClientRect().width : 82;
+    const trackWidth = Math.max(0, row.scrollWidth - itemW);
+    const doneCount = stages.filter((s) => s.done).length;
+    const progressPct = Math.min(1, doneCount / Math.max(1, stages.length - 1));
+    document.getElementById("trackDone").style.width = trackWidth * progressPct + "px";
+
+    const currentDot = document.getElementById("dot" + idx);
+    if (currentDot && started) {
+      currentDot.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "center" });
+    }
+
+    stages.forEach((s, i) => {
+      const d = document.getElementById("dot" + i);
+      if (d) {
+        d.classList.toggle("done", !!s.done);
+        d.classList.toggle("current", i === idx && !s.done);
+      }
+    });
+  }
+
+  function openStage(stage) {
+    if (locked || stage.done || gameEnded) return;
+    locked = true;
+    currentStage = stage;
+    window.GameAudio.playFx("open");
+
+    document.getElementById("dlgTitle").textContent = `ด่านที่ ${stage.id}: ${stage.name}`;
+    document.getElementById("dlgVerse").textContent = stage.verse;
+    document.getElementById("dlgQuestion").textContent = `คำถาม: ${stage.q}`;
+
+    const choicesEl = document.getElementById("choices");
+    choicesEl.innerHTML = "";
+    selectedChoice = 0;
+
+    const labels = ["ก. ", "ข. ", "ค. ", "ง. "];
+    stage.choices.forEach((choiceText, idx) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "choice";
+      btn.textContent = labels[idx] + choiceText;
+      btn.onclick = () => submitAnswer(idx, btn);
+      choicesEl.appendChild(btn);
+    });
+
+    updateChoiceHighlight();
+    const fb = document.getElementById("answerFeedback");
+    fb.style.display = "none";
+    fb.className = "answerFeedback";
+    fb.innerHTML = "";
+
+    document.getElementById("nextBtn").style.display = "none";
+    document.getElementById("dialog").style.display = "block";
+  }
+
+  function updateChoiceHighlight() {
+    const btns = document.querySelectorAll(".choice");
+    btns.forEach((b, i) => b.classList.toggle("selected", i === selectedChoice));
+  }
+
+  function submitAnswer(idx, btn) {
+    const allBtns = [...document.querySelectorAll(".choice")];
+    allBtns.forEach((b) => (b.disabled = true));
+
+    const correctLabel = ["ก", "ข", "ค", "ง"][currentStage.ans];
+    const correctText = currentStage.choices[currentStage.ans];
+    const fb = document.getElementById("answerFeedback");
+
+    if (idx === currentStage.ans) {
+      btn.classList.add("correct");
+      score += CFG.SCORE_PER_STAGE;
+      currentStage.correct = true;
+      window.GameAudio.playFx("ok");
+      toast(`ตอบถูก! +${CFG.SCORE_PER_STAGE} คะแนน`);
+      fb.className = "answerFeedback ok";
+      fb.innerHTML = `✅ ถูกต้อง! คำตอบคือ <b>${correctLabel}. ${correctText}</b>`;
+    } else {
+      btn.classList.add("wrong");
+      if (allBtns[currentStage.ans]) allBtns[currentStage.ans].classList.add("correct");
+      life = CFG.ALLOW_GAME_OVER_ON_WRONG_ANSWER ? Math.max(0, life - 1) : Math.max(1, life - 1);
+      window.GameAudio.playFx("bad");
+      toast("ยังไม่ถูกนะ เสียชีวิต 1 ดวง");
+      fb.className = "answerFeedback bad";
+      fb.innerHTML = `❌ ยังไม่ถูกนะ<br>เฉลยที่ถูกต้องคือ <b>${correctLabel}. ${correctText}</b>`;
+    }
+
+    fb.style.display = "block";
+    currentStage.done = true;
+    updateHud();
+    const nextBtn = document.getElementById("nextBtn");
+    nextBtn.style.display = "block";
+    nextBtn.scrollIntoView({ behavior: "smooth", block: "nearest" });
+  }
+
+  document.getElementById("nextBtn").onclick = () => {
+    document.getElementById("dialog").style.display = "none";
+    locked = false;
+    currentStage = null;
+    if (life <= 0) {
+      endGame("life_depleted");
+    } else if (stages.every((s) => s.done)) {
+      endGame("completed");
+    }
+  };
+
+  document.getElementById("exchangeBtn").onclick = () => {
+    if (lotus >= CFG.LOTUS_FOR_EXTRA_LIFE && life < CFG.MAX_LIFE) {
+      lotus -= CFG.LOTUS_FOR_EXTRA_LIFE;
+      life++;
+      window.GameAudio.playFx("life");
+      toast(`แลกดอกบัว ${CFG.LOTUS_FOR_EXTRA_LIFE} ดอก ได้ชีวิตเพิ่ม +1`);
+      updateHud();
+    }
+  };
+
+  function updateSheetStatusUi(state, message) {
+    const el = document.getElementById("sheetStatus");
+    const retryBtn = document.getElementById("retrySheetBtn");
+    el.textContent = message;
+    el.className = `sheetStatus ${state}`;
+    retryBtn.style.display = state === "error" ? "inline-block" : "none";
+  }
+
+  function endGame(reason) {
+    if (gameEnded) return;
+    gameEnded = true;
+    started = false;
+    window.GameAudio.stopBgm();
+    if (reason === "completed") window.GameAudio.playFx("win");
+
+    const maxScore = stages.length * CFG.SCORE_PER_STAGE;
+    const pct = Math.round((score / maxScore) * 100);
+    const assessment = window.GameCertificate.getAssessment(score, maxScore);
+    const stagesCleared = stages.filter((s) => s.done).length;
+    const correctCount = stages.filter((s) => s.correct).length;
+
+    finalResult = {
+      timestamp: new Date().toISOString(),
+      name: studentInfo.name,
+      room: studentInfo.room,
+      no: studentInfo.no,
+      score,
+      maxScore,
+      pct,
+      assessment,
+      stagesCleared,
+      totalStages: stages.length,
+      correctCount,
+      totalLotusCollected,
+      livesRemaining: life,
+      reason,
+    };
+
+    window.GameCertificate.renderHtml(document.getElementById("certificateBox"), finalResult);
+    document.getElementById("end").style.display = "flex";
+
+    // บันทึกคะแนนอัตโนมัติลง Google Sheets
+    window.GameSheets.submitResult(finalResult, updateSheetStatusUi);
+  }
+
+  function update() {
+    if (started && !locked && !gameEnded) {
+      const sp = CFG.PLAYER_SPEED;
+      if (keys.left || keys.arrowleft || keys.a) {
+        player.x -= sp;
+        player.dir = -1;
+      }
+      if (keys.right || keys.arrowright || keys.d) {
+        player.x += sp;
+        player.dir = 1;
+      }
+      if ((keys.jump || keys.arrowup || keys.w || keys[" "]) && player.onWater) {
+        player.vy = CFG.JUMP_VELOCITY;
+        player.onWater = false;
+        window.GameAudio.playFx("jump");
+      }
+
+      player.vy += CFG.GRAVITY;
+      player.y += player.vy;
+      if (player.y > 0) {
+        player.y = 0;
+        player.vy = 0;
+        player.onWater = true;
+      }
+
+      player.x = Math.max(80, Math.min(worldW - 220, player.x));
+      if (player.hitCool > 0) player.hitCool--;
+
+      cam = Math.max(0, Math.min(worldW - W, player.x - W * 0.28));
+
+      // เก็บดอกบัว
+      for (const it of lotusItems) {
+        if (!it.got && Math.abs(player.x - it.x) < 68 && Math.abs(player.y - it.y) < 68) {
+          it.got = true;
+          lotus++;
+          totalLotusCollected++;
+          window.GameAudio.playFx("lotus");
+          toast("เก็บดอกบัว +1 ดอก");
+          updateHud();
+        }
+      }
+
+      // เช็คชนอุปสรรค
+      const mobileMode = window.matchMedia("(pointer: coarse), (max-width: 1000px)").matches;
+      const hitW = mobileMode ? 24 : 34;
+      const hitY = mobileMode ? -18 : -38;
+      for (const ob of obstacles) {
+        if (player.hitCool <= 0 && Math.abs(player.x - ob.x) < hitW && player.y > hitY) {
+          life = Math.max(0, life - 1);
+          player.hitCool = 55;
+          player.x = Math.max(80, player.x - 80);
+          window.GameAudio.playFx("boom");
+          toast("ชนอุปสรรค! เสียชีวิต 1 ดวง");
+          updateHud();
+          if (life <= 0) {
+            endGame("life_depleted");
+            break;
+          }
+        }
+      }
+
+      // เช็คเข้าใกล้สถานที่สำคัญเพื่อเปิดคำถาม
+      const near = stages.find((s) => !s.done && Math.abs(player.x - s.x) < 96);
+      if (near && (keys.enter || keys.act)) {
+        keys.enter = false;
+        keys.act = false;
+        openStage(near);
+      }
+    }
+
+    draw();
+    requestAnimationFrame(update);
+  }
+
+  function drawRoundedRect(x, y, w, h, r) {
+    ctx.beginPath();
+    ctx.moveTo(x + r, y);
+    ctx.arcTo(x + w, y, x + w, y + h, r);
+    ctx.arcTo(x + w, y + h, x, y + h, r);
+    ctx.arcTo(x, y + h, x, y, r);
+    ctx.arcTo(x, y, x + w, y, r);
+    ctx.closePath();
+    ctx.fill();
+    ctx.stroke();
+  }
+
+  function draw() {
+    const ry = riverY();
+    const now = Date.now();
+    ctx.clearRect(0, 0, W, H);
+
+    // พื้นหลังท้องฟ้าและแม่น้ำ
+    const sky = ctx.createLinearGradient(0, 0, 0, H);
+    sky.addColorStop(0, "#6eb5ff");
+    sky.addColorStop(0.47, "#ffd28c");
+    sky.addColorStop(0.52, "#2b94bd");
+    sky.addColorStop(1, "#075d85");
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, W, H);
+
+    // ดวงอาทิตย์
+    ctx.fillStyle = "rgba(255, 212, 92, 0.8)";
+    ctx.beginPath();
+    ctx.arc(460 - cam * 0.04, H * 0.45, 58, 0, Math.PI * 2);
+    ctx.fill();
+
+    // เมฆ
+    ctx.fillStyle = "rgba(255, 255, 255, 0.72)";
+    for (let i = 0; i < 4; i++) {
+      const x = (((i * 520 - cam * 0.12) % (W + 280)) + (W + 280)) % (W + 280) - 120;
+      ctx.beginPath();
+      ctx.ellipse(x + 80, 95 + i * 26, 56, 20, 0, 0, Math.PI * 2);
+      ctx.ellipse(x + 124, 82 + i * 26, 46, 28, 0, 0, Math.PI * 2);
+      ctx.ellipse(x + 166, 98 + i * 26, 50, 18, 0, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // แนวต้นไม้ฝั่งไกล
+    ctx.fillStyle = "#245435";
+    for (let i = 0; i < 24; i++) {
+      const x = i * 360 - cam * 0.45;
+      if (x < -260 || x > W + 260) continue;
+      ctx.beginPath();
+      ctx.arc(x, ry - 102, 82, 0, Math.PI * 2);
+      ctx.arc(x + 78, ry - 118, 106, 0, Math.PI * 2);
+      ctx.arc(x + 158, ry - 94, 78, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // ตลิ่ง
+    ctx.fillStyle = "#6d4429";
+    ctx.fillRect(0, ry - 68, W, 26);
+
+    // คลื่นน้ำ
+    ctx.strokeStyle = "rgba(255,255,255,0.55)";
+    ctx.lineWidth = 3;
+    const waveOffset = ((-cam % 140) + 140) % 140;
+    for (let x = waveOffset - 140; x < W + 140; x += 140) {
+      ctx.beginPath();
+      ctx.arc(x, ry + 118, 36, Math.PI, 0);
+      ctx.stroke();
+      ctx.beginPath();
+      ctx.arc(x + 70, ry + 146, 28, Math.PI, 0);
+      ctx.stroke();
+    }
+
+    // สถานที่สำคัญ 25 ด่าน
+    for (const s of stages) {
+      const sx = s.x - cam;
+      if (sx < -180 || sx > W + 180) continue;
+
+      const art = window.GameArt.getLandmarkDataUri(s.iconTheme);
+      if (art.image && art.image.complete) {
+        ctx.drawImage(art.image, sx - 60, ry - 168, 120, 120);
+      }
+
+      // ป้ายชื่อสถานที่ปรับขนาดอัตโนมัติ
+      let labelFont = 17;
+      ctx.font = `bold ${labelFont}px "Noto Sans Thai", Tahoma, sans-serif`;
+      const maxLabelW = 240;
+      while (ctx.measureText(s.name).width > maxLabelW - 24 && labelFont > 12) {
+        labelFont--;
+        ctx.font = `bold ${labelFont}px "Noto Sans Thai", Tahoma, sans-serif`;
+      }
+      const labelW = Math.min(maxLabelW, Math.max(160, ctx.measureText(s.name).width + 26));
+      ctx.fillStyle = "#4d2a10";
+      ctx.strokeStyle = "#ffd45c";
+      ctx.lineWidth = 2.5;
+      drawRoundedRect(sx - labelW / 2, ry - 42, labelW, 38, 10);
+
+      ctx.fillStyle = "#fff4cc";
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(s.name, sx, ry - 23);
+
+      // จุดแสดงสถานะด่าน (? หรือ ✓)
+      const isNear = !s.done && Math.abs(player.x - s.x) < 96;
+      ctx.fillStyle = s.done ? "#2e8b47" : isNear ? "#ff9f1c" : "#ffd45c";
+      ctx.strokeStyle = "#5c3312";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(sx, ry + 16, isNear ? 28 : 24, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = s.done ? "#ffffff" : "#4d2a10";
+      ctx.font = 'bold 22px "Noto Sans Thai", Tahoma, sans-serif';
+      ctx.fillText(s.done ? "✓" : "?", sx, ry + 17);
+
+      if (isNear && started && !locked) {
+        ctx.fillStyle = "rgba(45,25,10,0.86)";
+        ctx.strokeStyle = "#ffd45c";
+        ctx.lineWidth = 2;
+        drawRoundedRect(sx - 86, ry + 48, 172, 28, 14);
+        ctx.fillStyle = "#fff8dc";
+        ctx.font = 'bold 13px "Noto Sans Thai", Tahoma, sans-serif';
+        ctx.fillText("กด Enter / เปิดคำถาม", sx, ry + 62);
+      }
+    }
+
+    // ดอกบัว
+    for (const it of lotusItems) {
+      if (it.got) continue;
+      const x = it.x - cam;
+      if (x < -70 || x > W + 70) continue;
+      const y = ry + 86 + it.y + Math.sin(now / 420 + it.x) * 6;
+      if (window.GameArt.lotusImg.complete) {
+        ctx.drawImage(window.GameArt.lotusImg, x - 28, y - 28, 56, 56);
+      }
+    }
+
+    // อุปสรรค
+    for (const ob of obstacles) {
+      const x = ob.x - cam;
+      if (x < -90 || x > W + 90) continue;
+      window.GameArt.drawObstacle(ctx, x, ry + 82, ob.type);
+    }
+
+    // เรือและสุนทรภู่
+    const px = player.x - cam;
+    const py = ry + 88 + player.y;
+    window.GameArt.drawPlayerBoat(ctx, px, py, player.dir, now, player.hitCool);
+
+    ctx.fillStyle = "rgba(255,255,255,0.95)";
+    ctx.font = 'bold 17px "Noto Sans Thai", Tahoma, sans-serif';
+    ctx.textAlign = "center";
+    ctx.textBaseline = "alphabetic";
+    ctx.fillText("สุนทรภู่", px, py - 120);
+  }
+
+  // การควบคุมด้วยคีย์บอร์ด
+  window.addEventListener("keydown", (e) => {
+    const t = e.target;
+    if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
+
+    const k = e.key.toLowerCase();
+    const dialogOpen = document.getElementById("dialog").style.display === "block";
+    const nextVisible = document.getElementById("nextBtn").style.display === "block";
+
+    if (dialogOpen && nextVisible && k === "enter") {
+      e.preventDefault();
+      document.getElementById("nextBtn").click();
+      return;
+    }
+
+    if (dialogOpen && !nextVisible) {
+      const choices = document.querySelectorAll(".choice");
+      if (k === "arrowdown") {
+        e.preventDefault();
+        selectedChoice = (selectedChoice + 1) % choices.length;
+        updateChoiceHighlight();
+        return;
+      }
+      if (k === "arrowup") {
+        e.preventDefault();
+        selectedChoice = (selectedChoice - 1 + choices.length) % choices.length;
+        updateChoiceHighlight();
+        return;
+      }
+      if (k === "enter") {
+        e.preventDefault();
+        if (choices[selectedChoice]) choices[selectedChoice].click();
+        return;
+      }
+    }
+
+    if (["arrowleft", "arrowright", "arrowup", " ", "enter"].includes(k)) {
+      e.preventDefault();
+    }
+    keys[k] = true;
+    if (k === "enter") keys.enter = true;
+  });
+
+  window.addEventListener("keyup", (e) => {
+    const t = e.target;
+    if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
+    const k = e.key.toLowerCase();
+    keys[k] = false;
+    if (k === "enter") keys.enter = false;
+  });
+
+  // ปุ่มสัมผัสบนมือถือ
+  document.querySelectorAll(".ctl").forEach((el) => {
+    const k = el.dataset.k;
+    const on = (e) => {
+      e.preventDefault();
+      if (el.setPointerCapture && e.pointerId != null) {
+        try {
+          el.setPointerCapture(e.pointerId);
+        } catch (_) {}
+      }
+      keys[k] = true;
+    };
+    const off = (e) => {
+      e.preventDefault();
+      keys[k] = false;
+    };
+    el.addEventListener("pointerdown", on, { passive: false });
+    el.addEventListener("pointerup", off, { passive: false });
+    el.addEventListener("pointercancel", off, { passive: false });
+    el.addEventListener("pointerleave", off, { passive: false });
+    el.addEventListener("lostpointercapture", off, { passive: false });
+    if (k === "act") {
+      el.addEventListener(
+        "click",
+        (e) => {
+          e.preventDefault();
+          keys.act = true;
+          setTimeout(() => (keys.act = false), 160);
+        },
+        { passive: false },
+      );
+    }
+  });
+
+  // ป้องกันการซูมหรือเมนูคลิกขวาบนมือถือ/iPad เวลาแตะปุ่มควบคุมรัวๆ
+  document.addEventListener("gesturestart", (e) => e.preventDefault(), { passive: false });
+  document.addEventListener("gesturechange", (e) => e.preventDefault(), { passive: false });
+  document.addEventListener("contextmenu", (e) => {
+    if (e.target && e.target.closest && e.target.closest(".ctl")) e.preventDefault();
+  });
+
+  // หน้าต่างคู่มือการเล่น
+  const helpModal = document.getElementById("helpModal");
+  const openHelp = () => {
+    helpModal.style.display = "flex";
+  };
+  const closeHelp = () => {
+    helpModal.style.display = "none";
+  };
+  document.getElementById("helpBtn").onclick = openHelp;
+  document.getElementById("startHelpBtn").onclick = openHelp;
+  document.getElementById("closeHelpBtn").onclick = closeHelp;
+  helpModal.addEventListener("click", (e) => {
+    if (e.target === helpModal) closeHelp();
+  });
+
+  // ปุ่มเสียง
+  document.getElementById("musicBtn").onclick = () => {
+    const on = window.GameAudio.toggleMusic(started);
+    const btn = document.getElementById("musicBtn");
+    btn.textContent = on ? "🎵 เพลง ON" : "🎵 เพลง OFF";
+    btn.classList.toggle("off", !on);
+  };
+
+  document.getElementById("fxBtn").onclick = () => {
+    const on = window.GameAudio.toggleFx();
+    const btn = document.getElementById("fxBtn");
+    btn.textContent = on ? "🔊 เอฟเฟกต์ ON" : "🔇 เอฟเฟกต์ OFF";
+    btn.classList.toggle("off", !on);
+  };
+
+  // เริ่มเกมจากฟอร์ม
+  document.getElementById("startForm").addEventListener("submit", (e) => {
+    e.preventDefault();
+    const name = document.getElementById("studentName").value.trim();
+    const room = document.getElementById("studentRoom").value.trim();
+    const no = document.getElementById("studentNo").value.trim();
+    if (!name || !room || !no) {
+      toast("กรุณากรอกชื่อ-นามสกุล ห้องเรียน และเลขที่ให้ครบก่อนเริ่มเกม");
+      return;
+    }
+
+    studentInfo = { name, room, no };
+    const gameEl = document.getElementById("game");
+    if (window.matchMedia("(pointer: coarse)").matches && gameEl.requestFullscreen) {
+      gameEl.requestFullscreen().catch(() => {});
+    }
+
+    document.getElementById("start").style.display = "none";
+    started = true;
+    updateHud();
+    window.GameAudio.startBgm();
+    window.GameAudio.playFx("ok");
+
+    if (!loopStarted) {
+      loopStarted = true;
+      update();
+    }
+  });
+
+  // ปุ่มหน้าจบเกม
+  document.getElementById("downloadCertBtn").onclick = () => {
+    if (finalResult) window.GameCertificate.downloadJPG(finalResult);
+  };
+  document.getElementById("printCertBtn").onclick = () => window.print();
+  document.getElementById("replayBtn").onclick = () => window.location.reload();
+  document.getElementById("retrySheetBtn").onclick = () => {
+    window.GameSheets.retryLast(updateSheetStatusUi);
+  };
+
+  initStaticUi();
+  buildMap();
+  updateHud();
+  draw();
+})();
