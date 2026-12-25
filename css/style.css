@@ -802,6 +802,102 @@ kbd {
   background: #fff4d6;
   color: var(--wood-dark);
   cursor: pointer;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.startSubActions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.homeLink,
+.homeActionLink {
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.cardOverlay {
+  display: none;
+  z-index: 58;
+}
+
+.fateCard {
+  width: min(520px, 92vw);
+}
+
+.fateCard.gold {
+  background: linear-gradient(160deg, #fffdf2 0%, #ffeaa7 100%);
+  border-color: #c58214;
+}
+
+.fateCard.black {
+  background: linear-gradient(160deg, #2b2730 0%, #17141a 100%);
+  border-color: #d64545;
+  color: #f8ecec;
+}
+
+.fateCard.black h2 {
+  color: #ff9c9c;
+}
+
+.fateCard.black .fateVerse {
+  background: rgba(255, 255, 255, 0.08);
+  border-left-color: #ff6b6b;
+  color: #ffe8e8;
+}
+
+.fateBadge {
+  display: inline-block;
+  padding: 5px 16px;
+  border-radius: 99px;
+  font-size: 13.5px;
+  font-weight: 800;
+  margin-bottom: 8px;
+  background: linear-gradient(90deg, #f5b726, #e67e22);
+  color: #fff;
+}
+
+.fateCard.black .fateBadge {
+  background: linear-gradient(90deg, #b83232, #7a1c1c);
+}
+
+.fateDesc {
+  font-size: 15.5px;
+  font-weight: 700;
+  margin: 10px 0;
+  line-height: 1.5;
+}
+
+.fateEffect {
+  padding: 9px 12px;
+  border-radius: 12px;
+  font-size: 15px;
+  font-weight: 800;
+  margin-bottom: 14px;
+  background: rgba(255, 255, 255, 0.72);
+  color: #4d2a10;
+}
+
+.fateCard.black .fateEffect {
+  background: rgba(255, 107, 107, 0.16);
+  color: #ffd3d3;
+}
+
+#closeCardBtn {
+  width: 100%;
+  border: none;
+  border-radius: 12px;
+  padding: 12px;
+  font-family: var(--font);
+  font-size: 16px;
+  font-weight: 800;
+  cursor: pointer;
 }
 
 .helpOverlay {

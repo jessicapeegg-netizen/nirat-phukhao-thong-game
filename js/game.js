@@ -104,6 +104,68 @@
     type: obstacleTypes[i % obstacleTypes.length],
   }));
 
+  // หีบการ์ดสุ่มเหตุการณ์ (การ์ดทอง สมถวิล ยินดีชุลีกร / การ์ดดำ ตกอับ อัปประมาณ)
+  const cardChests = [
+    { x: 1430, y: -92, kind: "gold", opened: false },
+    { x: 2470, y: -12, kind: "black", opened: false },
+    { x: 3990, y: -98, kind: "gold", opened: false },
+    { x: 5590, y: -14, kind: "black", opened: false },
+    { x: 7150, y: -96, kind: "gold", opened: false },
+    { x: 8190, y: -14, kind: "black", opened: false },
+    { x: 9750, y: -96, kind: "gold", opened: false },
+    { x: 11310, y: -14, kind: "black", opened: false },
+    { x: 12350, y: -96, kind: "gold", opened: false },
+    { x: 13390, y: -92, kind: "gold", opened: false },
+  ];
+
+  function openFateCard(kind) {
+    if (!window.BOARD_DATA) return;
+    const pool = kind === "gold" ? window.BOARD_DATA.GOLD_CARDS : window.BOARD_DATA.BLACK_CARDS;
+    const card = pool[Math.floor(Math.random() * pool.length)];
+    const eff = card.boat || {};
+
+    locked = true;
+    const box = document.getElementById("fateCardBox");
+    box.className = `card fateCard ${kind}`;
+    document.getElementById("cardModalBadge").textContent =
+      kind === "gold" ? "✨ การ์ดสมถวิล ยินดีชุลีกร ✨" : "⚡ การ์ดตกอับ อัปประมาณ ⚡";
+    document.getElementById("cardModalTitle").textContent =
+      kind === "gold" ? `โชคดี! (${card.id})` : `ระวังเคราะห์! (${card.id})`;
+    document.getElementById("cardModalVerse").textContent = card.verse;
+    document.getElementById("cardModalDesc").textContent = card.text;
+
+    const parts = [];
+    if (eff.score) {
+      score = Math.max(0, score + eff.score);
+      parts.push(eff.score > 0 ? `⭐ คะแนน +${eff.score}` : `⭐ คะแนน ${eff.score}`);
+    }
+    if (eff.lotus) {
+      lotus += eff.lotus;
+      totalLotusCollected += eff.lotus;
+      parts.push(`🪷 ดอกบัว +${eff.lotus}`);
+    }
+    if (eff.life) {
+      if (eff.life > 0) {
+        life = Math.min(CFG.MAX_LIFE, life + eff.life);
+        parts.push(`❤️ ชีวิต +${eff.life}`);
+      } else {
+        life = CFG.ALLOW_GAME_OVER_ON_WRONG_ANSWER ? Math.max(0, life + eff.life) : Math.max(1, life + eff.life);
+        parts.push(`💔 ชีวิต ${eff.life}`);
+      }
+    }
+    if (eff.pushBack) {
+      player.x = Math.max(80, player.x - eff.pushBack);
+      parts.push("⏪ เรือถูกพัดถอยหลัง");
+    }
+
+    document.getElementById("cardModalEffect").textContent =
+      parts.length ? `ผลที่ได้รับ: ${parts.join("  •  ")}` : "เดินทางต่อไปอย่างระมัดระวัง";
+
+    window.GameAudio.playFx(kind === "gold" ? "win" : "bad");
+    updateHud();
+    document.getElementById("cardModal").style.display = "flex";
+  }
+
   function toast(text) {
     const el = document.getElementById("toast");
     el.textContent = text;
@@ -378,6 +440,15 @@
         }
       }
 
+      // เก็บหีบการ์ดทอง / การ์ดดำ
+      for (const ch of cardChests) {
+        if (!ch.opened && Math.abs(player.x - ch.x) < 62 && Math.abs(player.y - ch.y) < 62) {
+          ch.opened = true;
+          openFateCard(ch.kind);
+          break;
+        }
+      }
+
       // เช็คชนอุปสรรค (ปรับ hitbox ตามอุปกรณ์เพื่อความยุติธรรมบนจอสัมผัส)
       const mobileMode = vp.input === "touch" || vp.device !== "desktop";
       const hitW = mobileMode ? 24 : 34;
@@ -553,6 +624,31 @@
       }
     }
 
+    // หีบการ์ดทอง (สมถวิล) และการ์ดดำ (ตกอับ)
+    const chestSize = Math.round(48 * sc);
+    for (const ch of cardChests) {
+      if (ch.opened) continue;
+      const x = ch.x - cam;
+      if (x < -80 || x > W + 80) continue;
+      const y = ry + 84 * sc + ch.y * sc + Math.sin(now / 360 + ch.x) * 5;
+      ctx.save();
+      ctx.translate(x, y);
+      const isGold = ch.kind === "gold";
+      ctx.fillStyle = isGold ? "#f6c12b" : "#242228";
+      ctx.strokeStyle = isGold ? "#7a451b" : "#ff6b6b";
+      ctx.lineWidth = 3;
+      drawRoundedRect(-chestSize / 2, -chestSize / 2, chestSize, chestSize, 10);
+      ctx.fillStyle = isGold ? "#fff4cc" : "#ff8787";
+      ctx.font = `bold ${Math.round(18 * Math.max(0.8, sc))}px "Noto Sans Thai", Tahoma, sans-serif`;
+      ctx.textAlign = "center";
+      ctx.textBaseline = "middle";
+      ctx.fillText(isGold ? "★" : "⚡", 0, -2);
+      ctx.font = `bold ${Math.round(10 * Math.max(0.85, sc))}px "Noto Sans Thai", Tahoma, sans-serif`;
+      ctx.fillStyle = isGold ? "#4d2a10" : "#ffd6d6";
+      ctx.fillText(isGold ? "การ์ดทอง" : "การ์ดดำ", 0, chestSize / 2 + 12);
+      ctx.restore();
+    }
+
     // อุปสรรค
     for (const ob of obstacles) {
       const x = ob.x - cam;
@@ -586,6 +682,13 @@
     if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA" || t.isContentEditable)) return;
 
     const k = e.key.toLowerCase();
+    const cardModal = document.getElementById("cardModal");
+    if (cardModal && cardModal.style.display === "flex" && k === "enter") {
+      e.preventDefault();
+      document.getElementById("closeCardBtn").click();
+      return;
+    }
+
     const dialogOpen = document.getElementById("dialog").style.display === "block";
     const nextVisible = document.getElementById("nextBtn").style.display === "block";
 
@@ -671,6 +774,16 @@
   document.addEventListener("contextmenu", (e) => {
     if (e.target && e.target.closest && e.target.closest(".ctl")) e.preventDefault();
   });
+
+  // ปิดหน้าต่างการ์ดสุ่มเหตุการณ์
+  const closeCardBtn = document.getElementById("closeCardBtn");
+  if (closeCardBtn) {
+    closeCardBtn.onclick = () => {
+      document.getElementById("cardModal").style.display = "none";
+      locked = false;
+      if (life <= 0) endGame("life_depleted");
+    };
+  }
 
   // หน้าต่างคู่มือการเล่น
   const helpModal = document.getElementById("helpModal");

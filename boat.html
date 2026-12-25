@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
+  <title>นิราศภูเขาทอง: ล่องเรือผจญภัย</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%AA%B7%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/style.css?v=20261225-4" />
+</head>
+<body>
+  <div id="game">
+    <canvas id="canvas"></canvas>
+
+    <!-- แถบสถานะด้านบน -->
+    <header class="topbar">
+      <div class="status">
+        <span>🪷 ดอกบัว</span>
+        <strong class="big"><span id="lotusText">0</span> / <span id="lotusGoalText">10</span></strong>
+      </div>
+      <div class="status">
+        <span>⭐ คะแนน</span>
+        <strong class="big" id="scoreText">0</strong>
+      </div>
+      <div class="status">
+        <span>❤️ ชีวิต</span>
+        <strong class="big" id="lifeText">❤️❤️❤️❤️❤️</strong>
+      </div>
+      <div class="title">
+        <div class="main" id="titleMain">นิราศภูเขาทอง</div>
+        <div class="sub" id="titleSub">ล่องเรือผจญภัยตามรอยสุนทรภู่</div>
+      </div>
+      <div class="soundBox">
+        <a class="soundBtn homeLink" href="index.html">🏠 หน้าหลัก</a>
+        <button class="soundBtn" id="helpBtn" type="button">📖 คู่มือ</button>
+        <button class="soundBtn" id="musicBtn" type="button">🎵 เพลง ON</button>
+        <button class="soundBtn" id="fxBtn" type="button">🔊 เอฟเฟกต์ ON</button>
+      </div>
+    </header>
+
+    <!-- แผนที่ 26 สถานที่ด้านบน -->
+    <nav class="map" id="mapBox" aria-label="แผนที่เส้นทาง 26 สถานที่">
+      <div class="maprow" id="mapRow"></div>
+      <div class="track"></div>
+      <div class="trackDone" id="trackDone"></div>
+    </nav>
+
+    <!-- กล่องแลกดอกบัวด้านขวา -->
+    <aside class="rightPanel">
+      <div class="panelHint">สะสมดอกบัวครบ <span id="lotusGoalHint">10</span> ดอก<br />แลกชีวิตเพิ่ม +1</div>
+      <div class="exchangeRow">
+        <img id="lotusIconTop" alt="ดอกบัว" />
+        <strong class="big"><span id="lotusText2">0</span>/<span id="lotusGoalText2">10</span></strong>
+      </div>
+      <div class="bar"><div id="lotusBar"></div></div>
+      <button id="exchangeBtn" type="button" disabled>แลกชีวิต +1</button>
+    </aside>
+
+    <!-- กล่องบทกลอนและคำถามประจำด่าน -->
+    <section class="dialog" id="dialog" role="dialog" aria-modal="true" aria-labelledby="dlgTitle">
+      <h2 id="dlgTitle"></h2>
+      <div class="verse" id="dlgVerse"></div>
+      <div class="question" id="dlgQuestion"></div>
+      <div id="choices"></div>
+      <div class="answerFeedback" id="answerFeedback"></div>
+      <button class="next" id="nextBtn" type="button">เดินทางต่อ ➜</button>
+    </section>
+
+    <!-- กล่องสุ่มการ์ดทอง (สมถวิล) / การ์ดดำ (ตกอับ) -->
+    <div class="overlay cardOverlay" id="cardModal" role="dialog" aria-modal="true" aria-labelledby="cardModalTitle">
+      <div class="card fateCard" id="fateCardBox">
+        <div class="fateBadge" id="cardModalBadge">✨ การ์ดสมถวิล ยินดีชุลีกร ✨</div>
+        <h2 id="cardModalTitle"></h2>
+        <div class="verse fateVerse" id="cardModalVerse"></div>
+        <p class="fateDesc" id="cardModalDesc"></p>
+        <div class="fateEffect" id="cardModalEffect"></div>
+        <button id="closeCardBtn" type="button" class="btnPrimary">รับผลและเดินทางต่อ ➜</button>
+      </div>
+    </div>
+
+    <!-- แจ้งเตือนชั่วคราว -->
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <!-- ปุ่มบังคับบนมือถือ / จอสัมผัส -->
+    <div class="controls controlsLeft">
+      <button class="ctl" type="button" data-k="left" aria-label="ไปทางซ้าย">←</button>
+      <button class="ctl" type="button" data-k="right" aria-label="ไปทางขวา">→</button>
+    </div>
+    <div class="controls controlsAction">
+      <button class="ctl jump" type="button" data-k="jump">กระโดด<br />(ขึ้น)</button>
+      <button class="ctl ask" type="button" data-k="act">เปิด<br />คำถาม</button>
+    </div>
+
+    <!-- คำแนะนำปุ่มคีย์บอร์ด -->
+    <div class="bottomTip">
+      ⌨️ <kbd>←</kbd> <kbd>→</kbd> พายเรือ • <kbd>↑</kbd> หรือ <kbd>Space</kbd> กระโดด • <kbd>Enter</kbd> เปิดคำถาม • 🟨 หีบการ์ดทอง / ⬛ หีบการ์ดดำ
+    </div>
+
+    <!-- หน้าเริ่มต้นกรอกข้อมูลนักเรียน -->
+    <div class="overlay start" id="start">
+      <div class="card">
+        <h1>🚣 นิราศภูเขาทอง: ล่องเรือผจญภัย</h1>
+        <p class="introText">
+          <img class="miniLotus" id="startLotus" alt="ดอกบัว" />
+          ร่วมเดินทางตามรอยสุนทรภู่ครบ 26 สถานที่ เก็บดอกบัว เปิดหีบการ์ดทอง/การ์ดดำ และตอบคำถามวรรณคดี
+        </p>
+        <form id="startForm" class="studentForm" novalidate>
+          <label>
+            ชื่อ-นามสกุล
+            <input id="studentName" type="text" placeholder="เช่น เด็กหญิงนิราศ ภูเขาทอง" autocomplete="name" required />
+          </label>
+          <div class="formRow">
+            <label>
+              ห้องเรียน
+              <input id="studentRoom" type="text" placeholder="เช่น ม.1/1" required />
+            </label>
+            <label>
+              เลขที่
+              <input id="studentNo" type="text" placeholder="เช่น 12" inputmode="numeric" required />
+            </label>
+          </div>
+          <button id="startBtn" type="submit">เริ่มล่องเรือผจญภัย</button>
+          <div class="startSubActions">
+            <button id="startHelpBtn" type="button" class="btnHelpStart">📖 คู่มือการเล่น</button>
+            <a href="index.html" class="btnHelpStart homeBtnLink">🏠 กลับหน้าเลือกโหมด</a>
+          </div>
+        </form>
+        <p class="sheetHint" id="sheetConfigStatus"></p>
+      </div>
+    </div>
+
+    <!-- หน้าต่างคู่มือการเล่น -->
+    <div class="overlay helpOverlay" id="helpModal" role="dialog" aria-modal="true" aria-labelledby="helpTitle">
+      <div class="card helpCard">
+        <h2 id="helpTitle">📖 คู่มือการเล่น โหมดล่องเรือผจญภัย</h2>
+        <ol class="helpSteps">
+          <li><b>เริ่มเดินทาง:</b> เริ่มที่วัดราชบูรณราชวรวิหาร ล่องเรือผ่านสถานที่สำคัญครบ 26 ด่าน สู่จุดหมายเจดีย์ภูเขาทอง</li>
+          <li><b>บังคับเรือ:</b> ใช้ปุ่ม <b>← →</b> เดินเรือซ้าย-ขวา และปุ่ม <b>กระโดด (ขึ้น)</b> หรือ <b>Space</b> เพื่อเก็บดอกบัวและข้ามสิ่งกีดขวาง</li>
+          <li><b>ตอบคำถามประจำด่าน:</b> เมื่อถึงแต่ละสถานที่ กดปุ่ม <b>เปิดคำถาม</b> หรือ <b>Enter</b> อ่านบทกลอนแล้วเลือกคำตอบที่ถูกต้อง (ตอบถูก +20 คะแนน เต็ม 520 คะแนน)</li>
+          <li><b>หีบการ์ดสุ่มเหตุการณ์:</b> ระหว่างทางมี <b>🟨 หีบการ์ดทอง (สมถวิล ยินดีชุลีกร)</b> ให้โบนัสคะแนน/ดอกบัว/หัวใจ และ <b>⬛ หีบการ์ดดำ (ตกอับ อัปประมาณ)</b> ที่ต้องระวังหรือกระโดดหลบ!</li>
+          <li><b>สะสมดอกบัวแลกชีวิต:</b> เก็บดอกบัวครบ <b>10 ดอก</b> กดปุ่ม <b>แลกชีวิต +1</b> เพื่อเพิ่มหัวใจ</li>
+          <li><b>รับเกียรติบัตร & บันทึกคะแนน:</b> เมื่อจบเกม ระบบจะบันทึกคะแนนลง Google Sheet อัตโนมัติ พร้อมดาวน์โหลดเกียรติบัตร (JPG) หรือพิมพ์ได้ทันที</li>
+        </ol>
+        <button id="closeHelpBtn" type="button" class="btnPrimary">เข้าใจแล้ว ปิดคู่มือ</button>
+      </div>
+    </div>
+
+    <!-- หน้าจบเกมและเกียรติบัตร -->
+    <div class="overlay end" id="end">
+      <div class="card endCard">
+        <div id="certificateBox" class="certificate"></div>
+        <div id="sheetStatus" class="sheetStatus"></div>
+        <div class="endActions">
+          <button id="retrySheetBtn" type="button" class="btnWarn" style="display:none;">ส่งคะแนนลง Google Sheet อีกครั้ง</button>
+          <button id="downloadCertBtn" type="button" class="btnPrimary">ดาวน์โหลดเกียรติบัตร (JPG)</button>
+          <button id="printCertBtn" type="button" class="btnSecondary">พิมพ์ / บันทึก PDF</button>
+          <button id="replayBtn" type="button" class="btnGhost">เล่นใหม่อีกครั้ง</button>
+          <a href="index.html" class="btnGhost homeActionLink">🏠 กลับหน้าหลัก</a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/config.js?v=20261225-4"></script>
+  <script src="js/cards-data.js?v=20261225-4"></script>
+  <script src="js/stages.js?v=20261225-4"></script>
+  <script src="js/artwork.js?v=20261225-4"></script>
+  <script src="js/audio.js?v=20261225-4"></script>
+  <script src="js/sheets.js?v=20261225-4"></script>
+  <script src="js/certificate.js?v=20261225-4"></script>
+  <script src="js/game.js?v=20261225-4"></script>
+</body>
+</html>

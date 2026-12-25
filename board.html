@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
+  <title>บอร์ดเกมเศรษฐี: นิราศภูเขาทอง</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%F0%9F%8E%B2%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/board.css?v=20261225-4" />
+</head>
+<body>
+  <div class="boardApp">
+    <!-- แถบเมนูด้านบน -->
+    <header class="bTopbar">
+      <div class="bBrand">
+        <a href="index.html" class="bBtn bBtnGhost">🏠 หน้าหลัก</a>
+        <h1>🎲 บอร์ดเกมเศรษฐี: นิราศภูเขาทอง</h1>
+      </div>
+      <div class="bTopActions">
+        <span class="bTimer" id="timerBadge">⏱️ ไม่จำกัดเวลา</span>
+        <button id="boardRulesBtn" type="button" class="bBtn bBtnGhost">📖 กติกา</button>
+        <button id="boardSoundBtn" type="button" class="bBtn bBtnGhost">🔊 เสียง ON</button>
+        <button id="finishBoardBtn" type="button" class="bBtn bBtnWarn">🏁 สรุปผลเกม</button>
+      </div>
+    </header>
+
+    <!-- พื้นที่หลัก: กระดาน 32 ช่อง + แผงผู้เล่นและควบคุม -->
+    <main class="bMain">
+      <section class="boardWrap">
+        <div class="boardGrid" id="boardGrid">
+          <!-- กลางกระดาน: แผงทอยลูกเต๋า + ปุ่มจั่วการ์ด + บันทึกเหตุการณ์ -->
+          <div class="boardCenter">
+            <div class="centerTitle">เกมการเดินทางสู่เจดีย์ภูเขาทอง</div>
+            <div class="turnBanner" id="turnBanner">เตรียมพร้อมเริ่มเกม</div>
+            <div class="diceArea">
+              <div class="diceBox" id="diceBox">🎲</div>
+              <button id="rollBtn" type="button" class="bBtn bBtnPrimary bBtnLg" disabled>ทอยลูกเต๋า</button>
+              <button id="endTurnBtn" type="button" class="bBtn bBtnSecondary bBtnLg" style="display:none;">จบตา ➜</button>
+            </div>
+            <div class="quickDecks">
+              <div class="deckPill gold">🟨 การ์ดสมถวิล (25 ใบ)</div>
+              <div class="deckPill black">⬛ การ์ดตกอับ (25 ใบ)</div>
+            </div>
+            <div class="logBox" id="logBox"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- แผงด้านข้าง: รายชื่อผู้เล่น เงิน โฉนดที่ถือครอง -->
+      <aside class="bSidebar">
+        <div class="sideCard">
+          <h2>👥 ผู้เล่นและทรัพย์สิน</h2>
+          <div id="playersList" class="playersList"></div>
+        </div>
+        <div class="sideCard">
+          <h2>📜 โฉนดของตาปัจจุบัน (แตะเพื่อขายฉุกเฉิน)</h2>
+          <div id="ownedDeedsList" class="ownedList">ยังไม่มีโฉนดที่ดิน</div>
+        </div>
+      </aside>
+    </main>
+  </div>
+
+  <!-- หน้าตั้งค่าผู้เล่นก่อนเริ่มเกม -->
+  <div class="bOverlay" id="setupModal">
+    <div class="bModal setupCard">
+      <h2>🎲 ตั้งค่าบอร์ดเกมเศรษฐีนิราศภูเขาทอง</h2>
+      <p class="bSub">เงินเริ่มต้นคนละ <b>10,000 บาท</b> • โฉนด 24 แห่ง • การ์ดทอง 25 ใบ • การ์ดดำ 25 ใบ</p>
+      <div class="setupRow">
+        <label>จำนวนผู้เล่น
+          <select id="playerCount">
+            <option value="2">2 คน</option>
+            <option value="3" selected>3 คน</option>
+            <option value="4">4 คน</option>
+            <option value="5">5 คน</option>
+          </select>
+        </label>
+        <label>ห้องเรียน (สำหรับส่ง Google Sheet)
+          <input id="boardRoom" type="text" placeholder="เช่น ม.1/1" value="ม.1/1" />
+        </label>
+        <label>จับเวลาเกม
+          <select id="timeLimit">
+            <option value="0" selected>ไม่จำกัดเวลา</option>
+            <option value="15">15 นาที</option>
+            <option value="20">20 นาที</option>
+            <option value="30">30 นาที</option>
+          </select>
+        </label>
+      </div>
+      <div id="playerSetupRows" class="playerSetupRows"></div>
+      <div class="bModalActions">
+        <button id="startBoardBtn" type="button" class="bBtn bBtnPrimary bBtnLg">เริ่มเล่นบอร์ดเกม</button>
+        <a href="index.html" class="bBtn bBtnGhost">🏠 กลับหน้าหลัก</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- หน้าต่างดำเนินการประจำช่อง (ซื้อที่ดิน / สร้างบ้าน / จั่วการ์ด) -->
+  <div class="bOverlay" id="actionModal" style="display:none;">
+    <div class="bModal" id="actionModalCard">
+      <div class="modalTag" id="actionTag"></div>
+      <h2 id="actionTitle"></h2>
+      <div id="actionBody" class="actionBody"></div>
+      <div id="actionButtons" class="bModalActions"></div>
+    </div>
+  </div>
+
+  <!-- หน้าต่างกติกา -->
+  <div class="bOverlay" id="rulesModal" style="display:none;">
+    <div class="bModal rulesCard">
+      <h2>📖 กติกาบอร์ดเกมเศรษฐีนิราศภูเขาทอง</h2>
+      <ol class="rulesList">
+        <li>เล่นได้ 2–5 คน (เลือกเป็นคนหรือบอท AI ได้) แจกเงินเริ่มต้นคนละ <b>10,000 บาท</b></li>
+        <li>ผลัดกันทอยลูกเต๋าเดินทวนเข็มนาฬิกาตั้งแต่ <b>วัดราชบูรณะ (Start)</b> → <b>วังหลวง (1)</b> จนครบ <b>เจดีย์ภูเขาทอง (24)</b></li>
+        <li>เดินผ่านจุด Start รับเงินเบี้ยเลี้ยงรอบละ <b>+1,000 บาท</b></li>
+        <li>ตกช่องที่ดินว่างสามารถ <b>ซื้อโฉนด</b> ได้ • ตกช่องที่ดินตัวเองสามารถ <b>สร้างบ้าน (สูงสุด 4 หลัง)</b> หรือขายที่ดินได้ • ตกช่องคนอื่นต้อง <b>จ่ายค่าเช่าตามโฉนด</b></li>
+        <li>ตกช่องสีทองจั่ว <b>การ์ดสมถวิล ยินดีชุลีกร (25 ใบ)</b> • ตกช่องสีดำจั่ว <b>การ์ดตกอับ อัปประมาณ (25 ใบ)</b></li>
+        <li>หากเงินไม่พอ สามารถกดขายบ้านหรือขายที่ดินฉุกเฉิน (ได้ครึ่งราคา) จากแถบด้านข้างได้ หากไม่มีทรัพย์สินเหลือจะถือว่า <b>ล้มละลาย</b></li>
+        <li>ผู้เล่นที่เหลือคนสุดท้าย หรือมี <b>ทรัพย์สินรวมสูงสุด</b> เมื่อหมดเวลาจะเป็นผู้ชนะ และระบบจะบันทึกผลลง Google Sheet อัตโนมัติ</li>
+      </ol>
+      <button id="closeRulesBtn" type="button" class="bBtn bBtnPrimary">ปิดกติกา</button>
+    </div>
+  </div>
+
+  <!-- หน้าต่างสรุปผู้ชนะ -->
+  <div class="bOverlay" id="winnerModal" style="display:none;">
+    <div class="bModal winnerCard">
+      <h2>🏆 สรุปผลบอร์ดเกมนิราศภูเขาทอง</h2>
+      <div id="rankingBox" class="rankingBox"></div>
+      <div id="boardSheetStatus" class="bSheetStatus"></div>
+      <div class="bModalActions">
+        <button id="playAgainBoardBtn" type="button" class="bBtn bBtnPrimary">เล่นใหม่อีกครั้ง</button>
+        <a href="index.html" class="bBtn bBtnGhost">🏠 กลับหน้าหลัก</a>
+      </div>
+    </div>
+  </div>
+
+  <script src="js/config.js?v=20261225-4"></script>
+  <script src="js/cards-data.js?v=20261225-4"></script>
+  <script src="js/audio.js?v=20261225-4"></script>
+  <script src="js/sheets.js?v=20261225-4"></script>
+  <script src="js/board-game.js?v=20261225-4"></script>
+</body>
+</html>
