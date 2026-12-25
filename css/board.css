@@ -1009,6 +1009,120 @@ body {
   display: inline-block;
 }
 
+/* สไตล์ห้องออนไลน์ (สร้างห้อง / เข้าห้อง) */
+.bRoomBadge {
+  background: #1b6ca8;
+  border: 1.5px solid #90e0ef;
+  color: #fff;
+  padding: 6px 12px;
+  border-radius: 99px;
+  font-size: 13px;
+  font-weight: 800;
+}
+
+.setupModeTabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 6px;
+  margin-bottom: 14px;
+}
+
+.setupTab {
+  border: 2px solid #d4b483;
+  background: #fff;
+  color: var(--wood-dark);
+  font-family: var(--font);
+  font-size: 13px;
+  font-weight: 800;
+  padding: 8px 6px;
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.setupTab.active {
+  background: var(--gold);
+  border-color: var(--wood-dark);
+}
+
+.onlineLobbyBox {
+  background: #fff4d6;
+  border: 2.5px solid #d98218;
+  border-radius: 16px;
+  padding: 14px;
+  margin-top: 10px;
+}
+
+.roomCodeCard {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 6px;
+  background: #fff;
+  border: 2px dashed var(--wood-mid);
+  border-radius: 14px;
+  padding: 10px 14px;
+  margin-bottom: 10px;
+}
+
+.roomCodeCard span {
+  font-size: 12px;
+  font-weight: 700;
+  color: #7c5634;
+}
+
+.roomCodeCard strong {
+  font-size: 34px;
+  letter-spacing: 6px;
+  color: var(--wood-dark);
+}
+
+.lobbyListTitle {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--wood-dark);
+  text-align: left;
+  margin-bottom: 6px;
+}
+
+.lobbyList {
+  display: grid;
+  gap: 6px;
+  text-align: left;
+}
+
+.lobbyPlayerItem {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background: #fff;
+  border: 1.5px solid #dfcaa4;
+  border-radius: 10px;
+  padding: 7px 10px;
+  font-size: 13.5px;
+  font-weight: 700;
+}
+
+.lobbyWaiting {
+  font-size: 14px;
+  font-weight: 800;
+  color: #1c6b3a;
+  margin-bottom: 10px;
+}
+
+.onlineStatusMsg {
+  margin-top: 8px;
+  font-size: 13px;
+  font-weight: 700;
+  color: #b03a2e;
+  min-height: 18px;
+}
+
+@media (max-width: 600px) {
+  .setupModeTabs {
+    grid-template-columns: 1fr;
+  }
+}
+
 .rankingBox {
   display: grid;
   gap: 8px;

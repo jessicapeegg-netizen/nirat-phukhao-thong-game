@@ -14,7 +14,41 @@
   let roomName = "ม.1/1";
   let timerSeconds = 0;
   let timerInterval = null;
+  let onlineRole = "local"; // "local" | "host" | "guest"
+  let myOnlineIdx = -1;
+  let pendingAction = null;
+  let lastPendingKey = "";
+  let logsHistory = [];
+  let winnerSummary = null;
   const BOARD_SAVE_KEY = "nirat_board_save_v1";
+
+  function syncOnlineState() {
+    if (onlineRole !== "host" || !window.BoardOnline) return;
+    window.BoardOnline.broadcast({
+      type: "STATE_SYNC",
+      state: {
+        players,
+        ownership,
+        turnIdx,
+        hasRolled,
+        busy,
+        gameEnded,
+        diceText: document.getElementById("diceBox").textContent,
+        logs: logsHistory.slice(0, 25),
+        pendingAction,
+        roomName,
+        timerSeconds,
+        winnerSummary,
+      },
+    });
+  }
+
+  function isMyTurnControl() {
+    const cur = players[turnIdx];
+    if (!cur || cur.bankrupt || cur.isBot || gameEnded) return false;
+    if (onlineRole === "local") return true;
+    return turnIdx === myOnlineIdx;
+  }
 
   function saveBoardState() {
     if (!players.length || gameEnded) return;
@@ -103,6 +137,8 @@
   }
 
   function addLog(msg) {
+    logsHistory.unshift(msg);
+    if (logsHistory.length > 30) logsHistory.length = 30;
     const log = document.getElementById("logBox");
     const div = document.createElement("div");
     div.className = "logItem";
@@ -339,7 +375,7 @@
           btn.style.borderColor = d.color;
           btn.textContent = `${d.id}. ${d.name}${houses ? ` (🏠×${houses})` : ""}`;
           btn.onclick = () => {
-            if (cur.isBot || busy || gameEnded) return;
+            if (!isMyTurnControl() || busy || gameEnded) return;
             openEmergencySellModal(d.id);
           };
           ownedBox.appendChild(btn);
@@ -348,10 +384,16 @@
     }
 
     if (cur && !gameEnded) {
-      document.getElementById("turnBanner").textContent = `ตาของ: ${cur.name}${cur.isBot ? " (บอท)" : ""}`;
-      document.getElementById("rollBtn").disabled = busy || hasRolled || cur.isBot;
-      document.getElementById("endTurnBtn").style.display = hasRolled && !busy && !cur.isBot ? "inline-flex" : "none";
+      const canAct = isMyTurnControl();
+      const waitNote =
+        pendingAction && pendingAction.pIdx !== myOnlineIdx && onlineRole !== "local"
+          ? ` (กำลังตัดสินใจ...)`
+          : "";
+      document.getElementById("turnBanner").textContent = `ตาของ: ${cur.name}${cur.isBot ? " (บอท)" : ""}${waitNote}`;
+      document.getElementById("rollBtn").disabled = busy || hasRolled || !canAct;
+      document.getElementById("endTurnBtn").style.display = hasRolled && !busy && canAct ? "inline-flex" : "none";
     }
+    if (onlineRole === "host") syncOnlineState();
   }
 
   function openEmergencySellModal(deedId) {
@@ -367,6 +409,10 @@
         label: `ขายบ้าน 1 หลัง (+${fmt(d.houseSell)}฿)`,
         cls: "bBtnPrimary",
         onClick: () => {
+          if (onlineRole === "guest") {
+            window.BoardOnline.sendToHost({ type: "ACTION", action: { kind: "SELL_HOUSE", deedId } });
+            return;
+          }
           own.houses--;
           p.money += d.houseSell;
           addLog(`🏠 <b>${p.name}</b> ขายบ้านที่ ${d.name} ได้ +${fmt(d.houseSell)} บาท`);
@@ -378,6 +424,10 @@
         label: `ขายที่ดินฉุกเฉินครึ่งราคา (+${fmt(halfLand)}฿)`,
         cls: "bBtnWarn",
         onClick: () => {
+          if (onlineRole === "guest") {
+            window.BoardOnline.sendToHost({ type: "ACTION", action: { kind: "SELL_LAND", deedId } });
+            return;
+          }
           delete ownership[deedId];
           p.money += halfLand;
           addLog(`📜 <b>${p.name}</b> ขายที่ดิน ${d.name} ฉุกเฉินได้ +${fmt(halfLand)} บาท`);
@@ -462,6 +512,7 @@
     const tile = BOARD_TILES[p.pos];
 
     const finishLanding = () => {
+      pendingAction = null;
       busy = false;
       checkBankruptcy(pIdx);
       renderBoardState();
@@ -521,6 +572,13 @@
             addLog(`➡️ <b>${p.name}</b> ผ่านโฉนด ${d.name}`);
           }
           finishLanding();
+          return;
+        }
+
+        // ถ้าเป็นโหมดออนไลน์และเป็นตาของ Guest -> ส่ง pendingAction ให้เครื่อง Guest ตัดสินใจ
+        if (onlineRole === "host" && pIdx !== myOnlineIdx) {
+          pendingAction = { kind: "buy_deed", pIdx, deedId: d.id, key: `buy-${d.id}-${Date.now()}` };
+          renderBoardState();
           return;
         }
 
@@ -599,6 +657,12 @@
           finishLanding();
           return;
         }
+        if (onlineRole === "host" && pIdx !== myOnlineIdx) {
+          pendingAction = { kind: "build_house", pIdx, deedId: d.id, key: `build-${d.id}-${Date.now()}` };
+          renderBoardState();
+          return;
+        }
+
         const buildArt = getDeedCardImg(d.id);
         openActionModal({
           tag: "ที่ดินของคุณเอง",
@@ -638,6 +702,12 @@
       const rentStageQ = findStageQuestion(d.name);
       if (p.isBot || !rentStageQ) {
         payRentNow(rent, "จ่ายค่าเช่า");
+        return;
+      }
+
+      if (onlineRole === "host" && pIdx !== myOnlineIdx) {
+        pendingAction = { kind: "pay_rent", pIdx, deedId: d.id, key: `rent-${d.id}-${Date.now()}` };
+        renderBoardState();
         return;
       }
 
@@ -726,6 +796,12 @@
       return;
     }
 
+    if (onlineRole === "host" && pIdx !== myOnlineIdx) {
+      pendingAction = { kind: "fate_card", pIdx, cardKind: kind, cardId: card.id, key: `card-${card.id}-${Date.now()}` };
+      renderBoardState();
+      return;
+    }
+
     const cardFrontUri = getFateCardImg(card, kind);
     const cardBackUri = getFateBackImg(kind);
     openActionModal({
@@ -760,6 +836,12 @@
   }
 
   function rollDice() {
+    if (onlineRole === "guest") {
+      if (isMyTurnControl() && !busy && !hasRolled) {
+        window.BoardOnline.sendToHost({ type: "ACTION", action: { kind: "ROLL" } });
+      }
+      return;
+    }
     if (busy || hasRolled || gameEnded) return;
     const p = players[turnIdx];
     busy = true;
@@ -786,6 +868,12 @@
   }
 
   function nextTurn() {
+    if (onlineRole === "guest") {
+      if (isMyTurnControl() && hasRolled && !busy) {
+        window.BoardOnline.sendToHost({ type: "ACTION", action: { kind: "END_TURN" } });
+      }
+      return;
+    }
     if (gameEnded) return;
     hasRolled = false;
     busy = false;
@@ -823,6 +911,8 @@
       .sort((a, b) => b.netWorth - a.netWorth);
 
     const box = document.getElementById("rankingBox");
+    winnerSummary = ranked.map((p) => ({ name: p.name, isBot: p.isBot, deeds: p.deeds, netWorth: p.netWorth }));
+    if (onlineRole === "host") syncOnlineState();
     box.innerHTML = ranked
       .map(
         (p, i) => `
@@ -947,7 +1037,490 @@
     const on = window.GameAudio.toggleFx();
     document.getElementById("boardSoundBtn").textContent = on ? "🔊 เสียง ON" : "🔇 เสียง OFF";
   };
-  document.getElementById("playAgainBoardBtn").onclick = () => window.location.reload();
+  document.getElementById("playAgainBoardBtn").onclick = () => {
+    if (window.BoardOnline) window.BoardOnline.destroy();
+    window.location.href = "board.html";
+  };
+
+  // =========================================================
+  // ระบบห้องออนไลน์ (Host รับคำสั่งจาก Guest + Guest ซิงก์สถานะจาก Host)
+  // =========================================================
+  function executeGuestAction(pIdx, action) {
+    if (onlineRole !== "host" || !action || gameEnded) return;
+    const p = players[pIdx];
+    if (!p || p.bankrupt) return;
+
+    if (action.kind === "ROLL" && pIdx === turnIdx && !busy && !hasRolled) {
+      rollDice();
+      return;
+    }
+    if (action.kind === "END_TURN" && pIdx === turnIdx && hasRolled && !busy) {
+      nextTurn();
+      return;
+    }
+    if (action.kind === "SELL_HOUSE" && pIdx === turnIdx) {
+      const own = ownership[action.deedId];
+      const d = DEED_BY_ID[action.deedId];
+      if (own && own.ownerIdx === pIdx && own.houses > 0 && d) {
+        own.houses--;
+        p.money += d.houseSell;
+        addLog(`🏠 <b>${p.name}</b> ขายบ้านที่ ${d.name} ได้ +${fmt(d.houseSell)} บาท`);
+        renderBoardState();
+      }
+      return;
+    }
+    if (action.kind === "SELL_LAND" && pIdx === turnIdx) {
+      const own = ownership[action.deedId];
+      const d = DEED_BY_ID[action.deedId];
+      if (own && own.ownerIdx === pIdx && own.houses === 0 && d) {
+        delete ownership[action.deedId];
+        const half = Math.round(d.buy / 2);
+        p.money += half;
+        addLog(`📜 <b>${p.name}</b> ขายที่ดิน ${d.name} ฉุกเฉินได้ +${fmt(half)} บาท`);
+        renderBoardState();
+      }
+      return;
+    }
+
+    if (!pendingAction || pendingAction.pIdx !== pIdx) return;
+    const pa = pendingAction;
+    pendingAction = null;
+
+    const doneGuestStep = () => {
+      busy = false;
+      checkBankruptcy(pIdx);
+      renderBoardState();
+    };
+
+    if (pa.kind === "buy_deed") {
+      const d = DEED_BY_ID[pa.deedId];
+      if (action.choice === "BUY_FULL" && p.money >= d.buy && !ownership[d.id]) {
+        p.money -= d.buy;
+        ownership[d.id] = { ownerIdx: pIdx, houses: 0 };
+        addLog(`📜 <b>${p.name}</b> ซื้อโฉนด ${d.name} (${fmt(d.buy)}฿)`);
+        window.GameAudio.playFx("ok");
+      } else if (action.choice === "BUY_DISCOUNT_WIN" && !ownership[d.id]) {
+        const disc = Math.round(d.buy * 0.7);
+        if (p.money >= disc) {
+          p.money -= disc;
+          ownership[d.id] = { ownerIdx: pIdx, houses: 0 };
+          addLog(`✅ <b>${p.name}</b> ตอบถูก! ซื้อโฉนด ${d.name} ลด 30% เหลือ ${fmt(disc)}฿`);
+          window.GameAudio.playFx("win");
+        }
+      } else if (action.choice === "BUY_DISCOUNT_FAIL") {
+        addLog(`❌ <b>${p.name}</b> ตอบผิดที่ ${d.name} ไม่ได้รับส่วนลด`);
+        window.GameAudio.playFx("bad");
+      } else {
+        addLog(`➡️ <b>${p.name}</b> ไม่ซื้อโฉนด ${d.name}`);
+      }
+      doneGuestStep();
+      return;
+    }
+
+    if (pa.kind === "build_house") {
+      const d = DEED_BY_ID[pa.deedId];
+      const own = ownership[d.id];
+      if (action.choice === "BUILD" && own && own.ownerIdx === pIdx && own.houses < 4 && p.money >= d.houseBuy) {
+        p.money -= d.houseBuy;
+        own.houses++;
+        addLog(`🏠 <b>${p.name}</b> สร้างบ้านหลังที่ ${own.houses} ที่ ${d.name}`);
+        window.GameAudio.playFx("ok");
+      }
+      doneGuestStep();
+      return;
+    }
+
+    if (pa.kind === "pay_rent") {
+      const d = DEED_BY_ID[pa.deedId];
+      const own = ownership[d.id];
+      if (own) {
+        const owner = players[own.ownerIdx];
+        const fullRent = d.rent[own.houses];
+        const amt = action.choice === "HALF" ? Math.round(fullRent / 2) : fullRent;
+        p.money -= amt;
+        if (!owner.bankrupt) owner.money += amt;
+        addLog(`💸 <b>${p.name}</b> ${action.choice === "HALF" ? "ตอบถูก! จ่ายค่าเช่าครึ่งราคา" : "จ่ายค่าเช่า"} ${d.name} ให้ <b>${owner.name}</b> ${fmt(amt)}฿`);
+        window.GameAudio.playFx(action.choice === "HALF" ? "win" : "bad");
+      }
+      doneGuestStep();
+      return;
+    }
+
+    if (pa.kind === "fate_card") {
+      const pool = pa.cardKind === "gold" ? GOLD_CARDS : BLACK_CARDS;
+      const card = pool.find((c) => c.id === pa.cardId);
+      if (card) {
+        const eff = card.board;
+        if (eff.type === "money") {
+          p.money += eff.value;
+          addLog(`${pa.cardKind === "gold" ? "🟨" : "⬛"} <b>${p.name}</b> จั่วการ์ด ${card.id}: ${card.text}`);
+        } else if (eff.type === "skip") {
+          p.skip = eff.value;
+          addLog(`⬛ <b>${p.name}</b> จั่วการ์ด ${card.id}: หยุดเดิน ${eff.value} ตา`);
+        } else if (eff.type === "collectAll") {
+          players.forEach((other, i) => {
+            if (i !== pIdx && !other.bankrupt) {
+              other.money -= eff.value;
+              p.money += eff.value;
+              checkBankruptcy(i);
+            }
+          });
+          addLog(`🟨 <b>${p.name}</b> จั่วการ์ด ${card.id}: เก็บจากเพื่อนคนละ ${fmt(eff.value)}฿`);
+        } else if (eff.type === "payAll") {
+          players.forEach((other, i) => {
+            if (i !== pIdx && !other.bankrupt) {
+              p.money -= eff.value;
+              other.money += eff.value;
+            }
+          });
+          addLog(`⬛ <b>${p.name}</b> จั่วการ์ด ${card.id}: จ่ายให้เพื่อนคนละ ${fmt(eff.value)}฿`);
+        } else if (eff.type === "goto") {
+          p.pos = eff.value;
+          addLog(`⬛ <b>${p.name}</b> จั่วการ์ด ${card.id}: กลับไปจุดเริ่มต้น`);
+        } else if (eff.type === "move") {
+          addLog(`${pa.cardKind === "gold" ? "🟨" : "⬛"} <b>${p.name}</b> จั่วการ์ด ${card.id}: ${card.text}`);
+          movePlayer(pIdx, eff.value, () => handleTileLanding(pIdx));
+          return;
+        }
+      }
+      doneGuestStep();
+    }
+  }
+
+  function showGuestPendingModal(pa) {
+    const p = players[myOnlineIdx];
+    const send = (action) => window.BoardOnline.sendToHost({ type: "ACTION", action });
+
+    if (pa.kind === "buy_deed") {
+      const d = DEED_BY_ID[pa.deedId];
+      const discountBuy = Math.round(d.buy * 0.7);
+      const stageQ = findStageQuestion(d.name);
+      const btns = [
+        {
+          label: `ซื้อเต็มราคา (-${fmt(d.buy)}฿)`,
+          cls: "bBtnPrimary",
+          disabled: p.money < d.buy,
+          onClick: () => send({ kind: "PENDING", choice: "BUY_FULL" }),
+        },
+      ];
+      if (stageQ && p.money >= discountBuy) {
+        btns.push({
+          label: `📚 ตอบคำถามลด 30% (${fmt(discountBuy)}฿)`,
+          cls: "bBtnSecondary",
+          onClick: () => {
+            openLiteratureQuizModal(stageQ, `ตอบคำถามชิงส่วนลด: ${d.name}`, "ลดราคา 30%", (isOk) => {
+              send({ kind: "PENDING", choice: isOk ? "BUY_DISCOUNT_WIN" : "BUY_DISCOUNT_FAIL" });
+            });
+          },
+        });
+      }
+      btns.push({ label: "ไม่ซื้อ / ผ่าน", cls: "bBtnGhost", onClick: () => send({ kind: "PENDING", choice: "PASS" }) });
+
+      openActionModal({
+        tag: `โฉนดหมายเลข ${d.id}`,
+        title: `ถึง ${d.name} (ที่ดินว่าง)`,
+        body: `<div class="cardVisual"><img class="realCardImg" src="${getDeedCardImg(d.id)}" alt="${d.name}" /></div><p style="text-align:center;">เงินคงเหลือ: <b>${fmt(p.money)} บาท</b></p>`,
+        buttons: btns,
+      });
+      return;
+    }
+
+    if (pa.kind === "build_house") {
+      const d = DEED_BY_ID[pa.deedId];
+      const own = ownership[d.id];
+      openActionModal({
+        tag: "ที่ดินของคุณเอง",
+        title: `สร้างบ้านที่ ${d.name}`,
+        body: `<div class="cardVisual"><img class="realCardImg" src="${getDeedCardImg(d.id)}" alt="${d.name}" /></div><p style="text-align:center;">บ้านปัจจุบัน: <b>${own.houses}/4 หลัง</b> • สร้างเพิ่ม ${fmt(d.houseBuy)}฿</p>`,
+        buttons: [
+          {
+            label: `สร้างบ้าน +1 (-${fmt(d.houseBuy)}฿)`,
+            cls: "bBtnPrimary",
+            disabled: p.money < d.houseBuy,
+            onClick: () => send({ kind: "PENDING", choice: "BUILD" }),
+          },
+          { label: "ยังไม่สร้าง", cls: "bBtnGhost", onClick: () => send({ kind: "PENDING", choice: "SKIP" }) },
+        ],
+      });
+      return;
+    }
+
+    if (pa.kind === "pay_rent") {
+      const d = DEED_BY_ID[pa.deedId];
+      const own = ownership[d.id];
+      const owner = players[own.ownerIdx];
+      const rent = d.rent[own.houses];
+      const halfRent = Math.round(rent / 2);
+      const stageQ = findStageQuestion(d.name);
+      openActionModal({
+        tag: `ที่ดินของ ${owner.name}`,
+        title: `ต้องจ่ายค่าเช่า ${d.name}`,
+        body: `<div class="cardVisual"><img class="realCardImg" src="${getDeedCardImg(d.id)}" alt="${d.name}" /></div><p style="text-align:center;">ค่าเช่าปกติ <b>${fmt(rent)}฿</b> • ตอบคำถามถูกลดเหลือ <b>${fmt(halfRent)}฿</b></p>`,
+        buttons: [
+          {
+            label: `📚 ตอบคำถามลดค่าเช่า 50% (${fmt(halfRent)}฿)`,
+            cls: "bBtnSecondary",
+            onClick: () => {
+              openLiteratureQuizModal(stageQ, `ตอบคำถามลดค่าเช่า: ${d.name}`, "ลดค่าเช่า 50%", (isOk) => {
+                send({ kind: "PENDING", choice: isOk ? "HALF" : "FULL" });
+              });
+            },
+          },
+          { label: `จ่ายเต็มจำนวน (-${fmt(rent)}฿)`, cls: "bBtnWarn", onClick: () => send({ kind: "PENDING", choice: "FULL" }) },
+        ],
+      });
+      return;
+    }
+
+    if (pa.kind === "fate_card") {
+      const pool = pa.cardKind === "gold" ? GOLD_CARDS : BLACK_CARDS;
+      const card = pool.find((c) => c.id === pa.cardId);
+      if (!card) return;
+      openActionModal({
+        tag: pa.cardKind === "gold" ? "✨ การ์ดสมถวิล ยินดีชุลีกร ✨" : "⚡ การ์ดตกอับ อัปประมาณ ⚡",
+        title: `${pa.cardKind === "gold" ? "การ์ดสีทอง" : "การ์ดสีดำ"} (${card.id})`,
+        theme: pa.cardKind === "gold" ? "goldTheme" : "blackTheme",
+        body: `
+          <div class="cardVisual cardPair">
+            <img class="realCardImg miniBack" src="${getFateBackImg(pa.cardKind)}" alt="ปกการ์ด" />
+            <img class="realCardImg" src="${getFateCardImg(card, pa.cardKind)}" alt="${card.id}" />
+          </div>
+          <div style="text-align:center;"><button type="button" id="bCardSpeakBtn" class="bSpeakBtn">🔊 ฟังเสียงอ่านคำประพันธ์</button></div>
+          <p style="text-align:center;"><b>ผลในเกม: ${card.text}</b></p>
+        `,
+        buttons: [
+          {
+            label: "รับผลการ์ด",
+            cls: "bBtnPrimary",
+            onClick: () => {
+              if (window.GameSpeech) window.GameSpeech.stop();
+              send({ kind: "PENDING", choice: "ACCEPT" });
+            },
+          },
+        ],
+      });
+      const spBtn = document.getElementById("bCardSpeakBtn");
+      if (spBtn) {
+        spBtn.onclick = () => {
+          if (window.GameSpeech) window.GameSpeech.speak(`${card.verse} ${card.text}`);
+        };
+      }
+    }
+  }
+
+  function applyRemoteState(state) {
+    if (!state) return;
+    players = state.players || [];
+    ownership = state.ownership || {};
+    turnIdx = state.turnIdx || 0;
+    hasRolled = !!state.hasRolled;
+    busy = !!state.busy;
+    gameEnded = !!state.gameEnded;
+    pendingAction = state.pendingAction || null;
+    roomName = state.roomName || "-";
+
+    document.getElementById("setupModal").style.display = "none";
+    document.getElementById("diceBox").textContent = state.diceText || "🎲";
+
+    const logEl = document.getElementById("logBox");
+    logEl.innerHTML = (state.logs || []).map((l) => `<div class="logItem">${l}</div>`).join("");
+
+    renderBoardState();
+
+    if (gameEnded && Array.isArray(state.winnerSummary)) {
+      document.getElementById("rankingBox").innerHTML = state.winnerSummary
+        .map(
+          (p, i) => `
+          <div class="rankItem ${i === 0 ? "first" : ""}">
+            <div><b>อันดับ ${i + 1}:</b> ${p.name} (โฉนด ${p.deeds} ใบ)</div>
+            <div><b>${fmt(p.netWorth)} บาท</b></div>
+          </div>`,
+        )
+        .join("");
+      document.getElementById("boardSheetStatus").textContent = "📊 เจ้าของห้องได้บันทึกผลลง Google Sheets แล้ว";
+      document.getElementById("winnerModal").style.display = "flex";
+      return;
+    }
+
+    if (pendingAction && pendingAction.pIdx === myOnlineIdx && pendingAction.key !== lastPendingKey) {
+      lastPendingKey = pendingAction.key;
+      showGuestPendingModal(pendingAction);
+    }
+  }
+
+  // แท็บสลับโหมดใน Setup Modal (เครื่องเดียว / สร้างห้อง / เข้าห้อง)
+  function switchSetupTab(mode) {
+    document.querySelectorAll("#setupModeTabs .setupTab").forEach((b) => {
+      b.classList.toggle("active", b.dataset.mode === mode);
+    });
+    document.getElementById("localSetupPane").style.display = mode === "local" ? "block" : "none";
+    document.getElementById("hostSetupPane").style.display = mode === "host" ? "block" : "none";
+    document.getElementById("joinSetupPane").style.display = mode === "join" ? "block" : "none";
+  }
+  document.querySelectorAll("#setupModeTabs .setupTab").forEach((btn) => {
+    btn.onclick = () => switchSetupTab(btn.dataset.mode);
+  });
+
+  function renderLobbyList(elId, list) {
+    const el = document.getElementById(elId);
+    if (!el) return;
+    el.innerHTML = list
+      .map(
+        (p, i) => `
+        <div class="lobbyPlayerItem">
+          <div style="display:flex;align-items:center;gap:8px;">
+            <span class="pDot" style="background:${PLAYER_COLORS[i % PLAYER_COLORS.length]};">${i + 1}</span>
+            <span>${p.name}</span>
+          </div>
+          <span>${p.isHost ? "👑 เจ้าของห้อง" : "🟢 พร้อมเล่น"}</span>
+        </div>`,
+      )
+      .join("");
+  }
+
+  // สร้างห้องออนไลน์ (Host)
+  document.getElementById("createRoomBtn").onclick = () => {
+    const hostName = document.getElementById("hostNameInput").value.trim() || "เจ้าของห้อง";
+    const statusEl = document.getElementById("hostStatusMsg");
+    statusEl.textContent = "⏳ กำลังสร้างห้องออนไลน์...";
+    window.BoardOnline.createRoom(hostName, {
+      onRoomCreated: (code, list) => {
+        statusEl.textContent = "";
+        document.getElementById("hostBeforeCreate").style.display = "none";
+        document.getElementById("hostLobbyBox").style.display = "block";
+        document.getElementById("displayRoomCode").textContent = code;
+        document.getElementById("hostLobbyCount").textContent = list.length;
+        renderLobbyList("hostLobbyList", list);
+      },
+      onLobbyUpdate: (list) => {
+        document.getElementById("hostLobbyCount").textContent = list.length;
+        renderLobbyList("hostLobbyList", list);
+        const startBtn = document.getElementById("startOnlineBtn");
+        startBtn.disabled = list.length < 2;
+        startBtn.textContent =
+          list.length >= 2 ? `🚀 เริ่มเกมออนไลน์ (${list.length} คน)` : "🚀 เริ่มเกมออนไลน์ (รอเพื่อนอย่างน้อย 1 คน)";
+      },
+      onGuestAction: (pIdx, action) => executeGuestAction(pIdx, action),
+      onPeerLeave: (_peerId, leftName, idx) => {
+        if (players[idx] && !gameEnded) {
+          players[idx].isBot = true;
+          addLog(`⚠️ <b>${leftName}</b> หลุดการเชื่อมต่อ (ระบบให้บอท AI เล่นแทนชั่วคราว)`);
+          renderBoardState();
+          if (idx === turnIdx && !busy) setTimeout(rollDice, 900);
+        }
+      },
+      onError: (msg) => {
+        statusEl.textContent = `❌ ${msg}`;
+      },
+    });
+  };
+
+  document.getElementById("copyRoomLinkBtn").onclick = () => {
+    const code = window.BoardOnline.getRoomCode();
+    const url = `${window.location.origin}${window.location.pathname}?room=${code}`;
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(url).then(() => {
+        const b = document.getElementById("copyRoomLinkBtn");
+        b.textContent = "✅ คัดลอกลิงก์เชิญแล้ว!";
+        setTimeout(() => (b.textContent = "📋 คัดลอกลิงก์เชิญเพื่อน"), 1800);
+      });
+    }
+  };
+
+  document.getElementById("cancelHostBtn").onclick = () => {
+    window.BoardOnline.destroy();
+    document.getElementById("hostLobbyBox").style.display = "none";
+    document.getElementById("hostBeforeCreate").style.display = "flex";
+    document.getElementById("hostStatusMsg").textContent = "";
+  };
+
+  document.getElementById("startOnlineBtn").onclick = () => {
+    const list = window.BoardOnline.getLobbyPlayers();
+    if (list.length < 2) return;
+    onlineRole = "host";
+    myOnlineIdx = 0;
+    roomName = document.getElementById("hostRoomClass").value.trim() || "-";
+    if (/^\d+\/\d+$/.test(roomName)) roomName = `ม.${roomName}`;
+    const minutes = Number(document.getElementById("hostTimeLimit").value);
+
+    players = list.map((p, i) => ({
+      name: p.name,
+      isBot: false,
+      color: PLAYER_COLORS[i % PLAYER_COLORS.length],
+      money: START_MONEY,
+      pos: 0,
+      skip: 0,
+      bankrupt: false,
+    }));
+    ownership = {};
+    turnIdx = 0;
+    hasRolled = false;
+    busy = false;
+    gameEnded = false;
+    pendingAction = null;
+    logsHistory = [];
+    winnerSummary = null;
+
+    const badge = document.getElementById("roomBadge");
+    badge.textContent = `🌐 ห้อง ${window.BoardOnline.getRoomCode()} (เจ้าของห้อง)`;
+    badge.style.display = "inline-block";
+
+    document.getElementById("setupModal").style.display = "none";
+    document.getElementById("logBox").innerHTML = "";
+    addLog(`🌐 เริ่มห้องออนไลน์รหัส ${window.BoardOnline.getRoomCode()} (${players.length} คน) แจกเงินคนละ 10,000฿`);
+    startTimer(minutes);
+    renderBoardState();
+  };
+
+  // เข้าร่วมห้องออนไลน์ (Guest)
+  document.getElementById("joinRoomBtn").onclick = () => {
+    const gName = document.getElementById("guestNameInput").value.trim() || "ผู้เล่นออนไลน์";
+    const code = document.getElementById("joinCodeInput").value.trim();
+    const statusEl = document.getElementById("guestStatusMsg");
+    statusEl.textContent = "⏳ กำลังเชื่อมต่อห้องออนไลน์...";
+
+    window.BoardOnline.joinRoom(code, gName, {
+      onJoined: (joinedCode, pIdx, list) => {
+        onlineRole = "guest";
+        myOnlineIdx = pIdx;
+        statusEl.textContent = "";
+        document.getElementById("joinBeforeConnect").style.display = "none";
+        document.getElementById("guestLobbyBox").style.display = "block";
+        document.getElementById("guestRoomCodeLabel").textContent = joinedCode;
+        renderLobbyList("guestLobbyList", list);
+        const badge = document.getElementById("roomBadge");
+        badge.textContent = `🌐 ห้อง ${joinedCode} (ผู้เล่น ${pIdx + 1})`;
+        badge.style.display = "inline-block";
+        document.getElementById("finishBoardBtn").style.display = "none";
+      },
+      onLobbyUpdate: (list) => {
+        renderLobbyList("guestLobbyList", list);
+      },
+      onStateSync: (state) => applyRemoteState(state),
+      onHostDisconnected: () => {
+        showSimpleModal("การเชื่อมต่อหลุด", "เจ้าของห้องปิดห้องแล้ว", "<p>เจ้าของห้องได้ออกจากเกมแล้ว สามารถกดกลับหน้าหลักหรือเริ่มเกมใหม่ได้ครับ</p>");
+      },
+      onError: (msg) => {
+        statusEl.textContent = `❌ ${msg}`;
+      },
+    });
+  };
+
+  document.getElementById("leaveRoomBtn").onclick = () => {
+    window.BoardOnline.destroy();
+    onlineRole = "local";
+    myOnlineIdx = -1;
+    document.getElementById("guestLobbyBox").style.display = "none";
+    document.getElementById("joinBeforeConnect").style.display = "flex";
+    document.getElementById("roomBadge").style.display = "none";
+  };
+
+  // หากเปิดลิงก์เชิญแบบ ?room=XXXX ให้สลับไปแท็บเข้าห้องและเติมรหัสให้อัตโนมัติ
+  const urlRoom = new URLSearchParams(window.location.search).get("room");
+  if (urlRoom) {
+    switchSetupTab("join");
+    document.getElementById("joinCodeInput").value = urlRoom.replace(/\D/g, "").slice(0, 6);
+  }
 
   // ระบบสลับมุมมอง 2D / 3D / Top View + หมุน/ปรับมุมก้มเงย/ซูม/ลากอิสระในโหมด 3D
   const boardAppEl = document.querySelector(".boardApp");

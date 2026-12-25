@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/board.css?v=20261225-12" />
+  <link rel="stylesheet" href="css/board.css?v=20261225-15" />
 </head>
 <body>
   <div class="boardApp">
@@ -33,6 +33,7 @@
           <button type="button" class="bBtn bBtnGhost bBtnSm" id="zoomInBtn" title="ซูมเข้า">➕</button>
           <button type="button" class="bBtn bBtnGhost bBtnSm" id="rotResetBtn" title="รีเซ็ตมุม 3D">⟳</button>
         </div>
+        <span class="bRoomBadge" id="roomBadge" style="display:none;">🌐 ห้อง ----</span>
         <span class="bTimer" id="timerBadge">⏱️ ไม่จำกัดเวลา</span>
         <button id="boardRulesBtn" type="button" class="bBtn bBtnGhost">📖 กติกา</button>
         <button id="boardSoundBtn" type="button" class="bBtn bBtnGhost">🔊 เสียง ON</button>
@@ -80,43 +81,116 @@
     </main>
   </div>
 
-  <!-- หน้าตั้งค่าผู้เล่นก่อนเริ่มเกม -->
+  <!-- หน้าตั้งค่าผู้เล่นก่อนเริ่มเกม (รองรับเล่นเครื่องเดียว & ออนไลน์สร้างห้อง/เข้าห้อง) -->
   <div class="bOverlay" id="setupModal">
     <div class="bModal setupCard">
-      <h2>🎲 ตั้งค่าบอร์ดเกมเศรษฐีนิราศภูเขาทอง</h2>
+      <h2>🎲 บอร์ดเกมเศรษฐีนิราศภูเขาทอง</h2>
       <p class="bSub">เงินเริ่มต้นคนละ <b>10,000 บาท</b> • โฉนด 24 แห่ง • การ์ดทอง 25 ใบ • การ์ดดำ 25 ใบ</p>
-      <div id="boardResumeBanner" class="boardResumeBanner" style="display:none;">
-        <div id="boardResumeText"></div>
-        <div class="bModalActions" style="margin-top:8px;">
-          <button id="boardResumeBtn" type="button" class="bBtn bBtnSecondary">▶️ เล่นต่อจากเกมเดิม</button>
-          <button id="boardClearSaveBtn" type="button" class="bBtn bBtnGhost">ล้างเซฟเดิม</button>
+
+      <!-- แท็บเลือกโหมด: เครื่องเดียว / สร้างห้องออนไลน์ / เข้าห้องออนไลน์ -->
+      <div class="setupModeTabs" id="setupModeTabs">
+        <button type="button" class="setupTab active" data-mode="local">🖥️ เครื่องเดียว / บอท</button>
+        <button type="button" class="setupTab" data-mode="host">🌐 สร้างห้องออนไลน์</button>
+        <button type="button" class="setupTab" data-mode="join">🔗 เข้าห้องด้วยรหัส</button>
+      </div>
+
+      <!-- แผง 1: เล่นเครื่องเดียว / แข่งกับบอท -->
+      <div id="localSetupPane">
+        <div id="boardResumeBanner" class="boardResumeBanner" style="display:none;">
+          <div id="boardResumeText"></div>
+          <div class="bModalActions" style="margin-top:8px;">
+            <button id="boardResumeBtn" type="button" class="bBtn bBtnSecondary">▶️ เล่นต่อจากเกมเดิม</button>
+            <button id="boardClearSaveBtn" type="button" class="bBtn bBtnGhost">ล้างเซฟเดิม</button>
+          </div>
+        </div>
+        <div class="setupRow">
+          <label>จำนวนผู้เล่น
+            <select id="playerCount">
+              <option value="2">2 คน</option>
+              <option value="3" selected>3 คน</option>
+              <option value="4">4 คน</option>
+              <option value="5">5 คน</option>
+            </select>
+          </label>
+          <label>ห้องเรียน (สำหรับส่ง Google Sheet)
+            <input id="boardRoom" type="text" placeholder="เช่น ม.1/1" value="ม.1/1" />
+          </label>
+          <label>จับเวลาเกม
+            <select id="timeLimit">
+              <option value="0" selected>ไม่จำกัดเวลา</option>
+              <option value="15">15 นาที</option>
+              <option value="20">20 นาที</option>
+              <option value="30">30 นาที</option>
+            </select>
+          </label>
+        </div>
+        <div id="playerSetupRows" class="playerSetupRows"></div>
+        <div class="bModalActions">
+          <button id="startBoardBtn" type="button" class="bBtn bBtnPrimary bBtnLg">เริ่มเล่นบอร์ดเกม</button>
+          <a href="index.html" class="bBtn bBtnGhost">🏠 กลับหน้าหลัก</a>
         </div>
       </div>
-      <div class="setupRow">
-        <label>จำนวนผู้เล่น
-          <select id="playerCount">
-            <option value="2">2 คน</option>
-            <option value="3" selected>3 คน</option>
-            <option value="4">4 คน</option>
-            <option value="5">5 คน</option>
-          </select>
-        </label>
-        <label>ห้องเรียน (สำหรับส่ง Google Sheet)
-          <input id="boardRoom" type="text" placeholder="เช่น ม.1/1" value="ม.1/1" />
-        </label>
-        <label>จับเวลาเกม
-          <select id="timeLimit">
-            <option value="0" selected>ไม่จำกัดเวลา</option>
-            <option value="15">15 นาที</option>
-            <option value="20">20 นาที</option>
-            <option value="30">30 นาที</option>
-          </select>
-        </label>
+
+      <!-- แผง 2: สร้างห้องออนไลน์ (Host) -->
+      <div id="hostSetupPane" style="display:none;">
+        <div class="setupRow">
+          <label>ชื่อของคุณ (เจ้าของห้อง)
+            <input id="hostNameInput" type="text" placeholder="เช่น ครูเจส / น้องบีม" value="เจ้าของห้อง" />
+          </label>
+          <label>ห้องเรียน
+            <input id="hostRoomClass" type="text" placeholder="เช่น ม.1/1" value="ม.1/1" />
+          </label>
+          <label>จับเวลาเกม
+            <select id="hostTimeLimit">
+              <option value="0" selected>ไม่จำกัดเวลา</option>
+              <option value="15">15 นาที</option>
+              <option value="20">20 นาที</option>
+              <option value="30">30 นาที</option>
+            </select>
+          </label>
+        </div>
+        <div id="hostBeforeCreate" class="bModalActions">
+          <button id="createRoomBtn" type="button" class="bBtn bBtnPrimary bBtnLg">✨ สร้างห้องออนไลน์</button>
+          <a href="index.html" class="bBtn bBtnGhost">🏠 กลับหน้าหลัก</a>
+        </div>
+        <div id="hostLobbyBox" class="onlineLobbyBox" style="display:none;">
+          <div class="roomCodeCard">
+            <span>รหัสห้องออนไลน์</span>
+            <strong id="displayRoomCode">----</strong>
+            <button id="copyRoomLinkBtn" type="button" class="bBtn bBtnGhost bBtnSm">📋 คัดลอกลิงก์เชิญเพื่อน</button>
+          </div>
+          <div class="lobbyListTitle">👥 ผู้เล่นในห้อง (<span id="hostLobbyCount">1</span>/5 คน):</div>
+          <div id="hostLobbyList" class="lobbyList"></div>
+          <div class="bModalActions" style="margin-top:12px;">
+            <button id="startOnlineBtn" type="button" class="bBtn bBtnSecondary bBtnLg" disabled>🚀 เริ่มเกมออนไลน์ (รอเพื่อนอย่างน้อย 1 คน)</button>
+            <button id="cancelHostBtn" type="button" class="bBtn bBtnGhost">ยกเลิกห้อง</button>
+          </div>
+        </div>
+        <div id="hostStatusMsg" class="onlineStatusMsg"></div>
       </div>
-      <div id="playerSetupRows" class="playerSetupRows"></div>
-      <div class="bModalActions">
-        <button id="startBoardBtn" type="button" class="bBtn bBtnPrimary bBtnLg">เริ่มเล่นบอร์ดเกม</button>
-        <a href="index.html" class="bBtn bBtnGhost">🏠 กลับหน้าหลัก</a>
+
+      <!-- แผง 3: เข้าห้องออนไลน์ด้วยรหัส (Guest) -->
+      <div id="joinSetupPane" style="display:none;">
+        <div class="setupRow" style="grid-template-columns:1fr 1fr;">
+          <label>ชื่อของคุณ
+            <input id="guestNameInput" type="text" placeholder="เช่น เด็กชายภูเขา" />
+          </label>
+          <label>รหัสห้อง 4 หลัก
+            <input id="joinCodeInput" type="text" placeholder="เช่น 4821" inputmode="numeric" maxlength="6" />
+          </label>
+        </div>
+        <div id="joinBeforeConnect" class="bModalActions">
+          <button id="joinRoomBtn" type="button" class="bBtn bBtnPrimary bBtnLg">🚪 เข้าร่วมห้อง</button>
+          <a href="index.html" class="bBtn bBtnGhost">🏠 กลับหน้าหลัก</a>
+        </div>
+        <div id="guestLobbyBox" class="onlineLobbyBox" style="display:none;">
+          <div class="lobbyWaiting">⏳ เข้าร่วมห้อง <b id="guestRoomCodeLabel">----</b> สำเร็จ! รอเจ้าของห้องกดเริ่มเกม...</div>
+          <div id="guestLobbyList" class="lobbyList"></div>
+          <div class="bModalActions" style="margin-top:10px;">
+            <button id="leaveRoomBtn" type="button" class="bBtn bBtnGhost">ออกจากห้อง</button>
+          </div>
+        </div>
+        <div id="guestStatusMsg" class="onlineStatusMsg"></div>
       </div>
     </div>
   </div>
@@ -158,13 +232,15 @@
     </div>
   </div>
 
-  <script src="js/config.js?v=20261225-12"></script>
-  <script src="js/stages.js?v=20261225-12"></script>
-  <script src="js/cards-data.js?v=20261225-12"></script>
-  <script src="js/artwork.js?v=20261225-12"></script>
-  <script src="js/audio.js?v=20261225-12"></script>
-  <script src="js/speech.js?v=20261225-12"></script>
-  <script src="js/sheets.js?v=20261225-12"></script>
-  <script src="js/board-game.js?v=20261225-14"></script>
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+  <script src="js/config.js?v=20261225-15"></script>
+  <script src="js/stages.js?v=20261225-15"></script>
+  <script src="js/cards-data.js?v=20261225-15"></script>
+  <script src="js/artwork.js?v=20261225-15"></script>
+  <script src="js/audio.js?v=20261225-15"></script>
+  <script src="js/speech.js?v=20261225-15"></script>
+  <script src="js/sheets.js?v=20261225-15"></script>
+  <script src="js/online-room.js?v=20261225-15"></script>
+  <script src="js/board-game.js?v=20261225-15"></script>
 </body>
 </html>
