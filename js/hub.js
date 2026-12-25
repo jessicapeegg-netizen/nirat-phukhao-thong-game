@@ -121,38 +121,67 @@
   const lbRoomFilter = document.getElementById("lbRoomFilter");
   let cachedRows = [];
 
+  // รายชื่อห้องเรียนมาตรฐาน ม.1/1 - ม.1/12 (รวมกับห้องอื่นๆ ที่มีจริงใน Google Sheets อัตโนมัติ)
+  const DEFAULT_ROOMS = Array.from({ length: 12 }, (_, i) => `ม.1/${i + 1}`);
+
+  function escapeHtml(text) {
+    return String(text || "")
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;")
+      .replace(/"/g, "&quot;");
+  }
+
   function renderLeaderboardRows() {
     const mode = lbModeFilter.value;
     const room = lbRoomFilter.value;
     const filtered = cachedRows
-      .filter((r) => r.mode === mode && (room === "all" || r.room === room))
-      .slice(0, 10);
+      .filter((r) => (mode === "all" || r.mode === mode) && (room === "all" || r.room === room))
+      .slice(0, 15);
 
     if (!filtered.length) {
-      lbBody.innerHTML = `<div style="text-align:center;padding:18px;color:#7c5634;">ยังไม่มีข้อมูลคะแนนในหมวดนี้</div>`;
+      lbBody.innerHTML = `<div style="text-align:center;padding:18px;color:#7c5634;">ยังไม่มีข้อมูลคะแนนในห้อง/โหมดที่เลือก</div>`;
       return;
     }
 
     const medals = ["🥇", "🥈", "🥉"];
-    lbBody.innerHTML = filtered
+    const rowsHtml = filtered
       .map((r, i) => {
         const cleanName = r.name.replace(/^\[บอร์ดเกม\]\s*/, "");
+        const modeTag = r.mode === "board" ? "🎲 บอร์ดเกม" : "🚣 ล่องเรือ";
         const scoreStr =
-          mode === "board"
+          r.mode === "board"
             ? `${Number(r.score || 0).toLocaleString("th-TH")} ฿`
-            : `${r.score} / ${r.maxScore} (${r.pct}%)`;
+            : `${r.score}/${r.maxScore} (${r.pct}%)`;
         return `
-          <div class="lbRow ${i === 0 ? "top1" : ""}">
-            <div class="lbRank">${medals[i] || `#${i + 1}`}</div>
-            <div>
-              <div><b>${cleanName}</b></div>
-              <div class="lbMeta">ห้อง ${r.room} • ${r.assessment || "-"}</div>
-            </div>
-            <div class="lbScore">${scoreStr}</div>
-          </div>
+          <tr class="${i === 0 ? "top1" : ""}">
+            <td><b>${medals[i] || `#${i + 1}`}</b></td>
+            <td>
+              <div class="lbNameCell">${escapeHtml(cleanName)}</div>
+              <div class="lbSubTag">${modeTag} • ${escapeHtml(r.assessment || "-")}</div>
+            </td>
+            <td><span class="lbRoomBadge">${escapeHtml(r.room || "-")}</span></td>
+            <td>${escapeHtml(r.no || "-")}</td>
+            <td class="lbScore">${scoreStr}</td>
+          </tr>
         `;
       })
       .join("");
+
+    lbBody.innerHTML = `
+      <table class="lbTable">
+        <thead>
+          <tr>
+            <th>อันดับ</th>
+            <th>ชื่อ-นามสกุล</th>
+            <th>ห้องเรียน</th>
+            <th>เลขที่</th>
+            <th>คะแนน</th>
+          </tr>
+        </thead>
+        <tbody>${rowsHtml}</tbody>
+      </table>
+    `;
   }
 
   async function loadLeaderboard() {
@@ -171,11 +200,15 @@
     }
 
     cachedRows = res.rows;
-    const rooms = [...new Set(cachedRows.map((r) => r.room).filter((x) => x && x !== "-"))].sort();
+    const sheetRooms = cachedRows.map((r) => String(r.room || "").trim()).filter((x) => x && x !== "-");
+    const extraRooms = [...new Set(sheetRooms.filter((r) => !DEFAULT_ROOMS.includes(r)))].sort();
+    const allRooms = [...DEFAULT_ROOMS, ...extraRooms];
+
     const curRoom = lbRoomFilter.value;
     lbRoomFilter.innerHTML =
-      `<option value="all">ทุกห้องเรียน</option>` + rooms.map((rm) => `<option value="${rm}">${rm}</option>`).join("");
-    if (rooms.includes(curRoom)) lbRoomFilter.value = curRoom;
+      `<option value="all">ทุกห้องเรียน (แสดงทั้งหมด)</option>` +
+      allRooms.map((rm) => `<option value="${escapeHtml(rm)}">${escapeHtml(rm)}</option>`).join("");
+    lbRoomFilter.value = allRooms.includes(curRoom) ? curRoom : "all";
 
     renderLeaderboardRows();
   }

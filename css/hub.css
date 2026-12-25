@@ -168,43 +168,81 @@ body {
 }
 
 .lbBody {
-  display: grid;
-  gap: 7px;
+  overflow-x: auto;
   font-size: 14px;
 }
 
-.lbRow {
-  display: grid;
-  grid-template-columns: 42px 1fr auto;
-  gap: 10px;
-  align-items: center;
-  padding: 9px 12px;
+.lbTable {
+  width: 100%;
+  border-collapse: collapse;
   background: #fff;
-  border: 2px solid #e3cea6;
-  border-radius: 12px;
+  border-radius: 14px;
+  overflow: hidden;
+  border: 2px solid #dfcaa4;
 }
 
-.lbRow.top1 {
-  background: #fff4cc;
-  border-color: #d98218;
-}
-
-.lbRank {
-  font-size: 16px;
+.lbTable th {
+  background: #4d2a10;
+  color: #fff4cc;
+  font-size: 13px;
   font-weight: 800;
-  text-align: center;
+  padding: 9px 10px;
+  text-align: left;
+  white-space: nowrap;
 }
 
-.lbMeta {
-  font-size: 12px;
+.lbTable th:first-child,
+.lbTable td:first-child {
+  text-align: center;
+  width: 56px;
+}
+
+.lbTable th:last-child,
+.lbTable td:last-child {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.lbTable td {
+  padding: 9px 10px;
+  border-bottom: 1px solid #efe1c6;
+  vertical-align: middle;
+}
+
+.lbTable tr.top1 td {
+  background: #fff4cc;
+  font-weight: 800;
+}
+
+.lbNameCell {
+  font-weight: 800;
+  color: #2c1a0e;
+}
+
+.lbSubTag {
+  display: inline-block;
+  font-size: 11px;
+  font-weight: 700;
   color: #7c5634;
+  margin-top: 2px;
+}
+
+.lbRoomBadge {
+  display: inline-block;
+  background: #f5ebd6;
+  border: 1.5px solid #d4b483;
+  color: #4d2a10;
+  padding: 2px 8px;
+  border-radius: 99px;
+  font-size: 12.5px;
+  font-weight: 800;
+  white-space: nowrap;
 }
 
 .lbScore {
-  font-size: 15px;
+  font-size: 14.5px;
   font-weight: 800;
   color: #1c6b3a;
-  text-align: right;
 }
 
 .qrSub {
