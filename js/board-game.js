@@ -35,6 +35,47 @@
     log.prepend(div);
   }
 
+  const SPECIAL_ART_THEME = {
+    start: "startFlag",
+    skip: "kathin",
+    gold: "goldCard",
+    black: "blackCard",
+    robber: "robber",
+    relic: "relic",
+  };
+
+  function getArtUri(theme) {
+    if (!window.GameArt) return "";
+    return window.GameArt.getLandmarkDataUri(theme || "temple").uri;
+  }
+
+  function getCardArtTheme(card, kind) {
+    const id = card && card.id ? card.id : "";
+    const map = {
+      G01: "relic",
+      G04: "market",
+      G05: "fishery",
+      G06: "lotusTown",
+      G07: "temple",
+      G10: "kathin",
+      G11: "house",
+      G12: "monVillage",
+      G13: "chedi",
+      G16: "raft",
+      G18: "betel",
+      G25: "chedi",
+      B02: "distillery",
+      B04: "palm",
+      B06: "figTree",
+      B07: "kapok",
+      B08: "riverbank",
+      B09: "market",
+      B13: "palace",
+      B16: "robber",
+    };
+    return map[id] || (kind === "gold" ? "goldCard" : "blackCard");
+  }
+
   function buildBoard() {
     const grid = document.getElementById("boardGrid");
     grid.querySelectorAll(".tile").forEach((el) => el.remove());
@@ -49,8 +90,10 @@
 
       if (tile.type === "deed") {
         const d = DEED_BY_ID[tile.deedId];
+        const artUri = getArtUri(d.iconTheme);
         el.innerHTML = `
           <div class="tileBar" style="background:${d.color};">${d.id}</div>
+          <img class="tileArt" src="${artUri}" alt="${d.name}" />
           <div class="tileName">${d.name}</div>
           <div class="tilePrice">${fmt(d.buy)}฿</div>
           <div class="tileOwner" id="owner-${d.id}" style="display:none;"></div>
@@ -59,20 +102,18 @@
         el.onclick = () => inspectDeed(d.id);
       } else {
         el.classList.add(`special-${tile.type}`);
-        const iconMap = {
-          start: "🚩",
-          skip: "⛩️",
-          gold: "🟨",
-          black: "⬛",
-          robber: "🦹",
-          relic: "🪷",
-        };
+        const artUri = getArtUri(SPECIAL_ART_THEME[tile.type]);
         el.innerHTML = `
-          <div style="font-size:16px;">${iconMap[tile.type] || "⭐"}</div>
+          <img class="tileArt" src="${artUri}" alt="${tile.name}" />
           <div class="tileName">${tile.short}</div>
           <div class="tileTokens" id="tokens-${tile.index}"></div>
         `;
-        el.onclick = () => showSimpleModal("ข้อมูลช่องกระดาน", tile.name, `<p>${tile.desc}</p>`);
+        el.onclick = () =>
+          showSimpleModal(
+            "ข้อมูลช่องกระดาน",
+            tile.name,
+            `<div class="cardVisual"><img src="${artUri}" alt="${tile.name}" /></div><p style="text-align:center;">${tile.desc}</p>`,
+          );
       }
 
       grid.appendChild(el);
@@ -82,11 +123,13 @@
   function inspectDeed(deedId) {
     const d = DEED_BY_ID[deedId];
     const own = ownership[deedId];
+    const artUri = getArtUri(d.iconTheme);
     const ownerText = own
       ? `เจ้าของ: <b>${players[own.ownerIdx].name}</b> (บ้าน ${own.houses} หลัง)`
       : "สถานะ: <b>ว่าง (ยังไม่มีเจ้าของ)</b>";
     const body = `
-      <p>${ownerText}</p>
+      <div class="cardVisual"><img src="${artUri}" alt="${d.name}" /></div>
+      <p style="text-align:center;">${ownerText}</p>
       <table class="deedTable">
         <tr><td>ราคาซื้อที่ดิน</td><td>${fmt(d.buy)} บาท</td></tr>
         <tr><td>ค่าเช่าที่ดินเปล่า</td><td>${fmt(d.rent[0])} บาท</td></tr>
@@ -416,11 +459,13 @@
           return;
         }
 
+        const buyArt = getArtUri(d.iconTheme);
         openActionModal({
           tag: `โฉนดหมายเลข ${d.id}`,
           title: `ถึง ${d.name} (ที่ดินว่าง)`,
           body: `
-            <p>คุณต้องการซื้อโฉนดนี้หรือไม่? (เงินคงเหลือ: <b>${fmt(p.money)} บาท</b>)</p>
+            <div class="cardVisual"><img src="${buyArt}" alt="${d.name}" /></div>
+            <p style="text-align:center;">คุณต้องการซื้อโฉนดนี้หรือไม่? (เงินคงเหลือ: <b>${fmt(p.money)} บาท</b>)</p>
             <table class="deedTable">
               <tr><td>ราคาซื้อที่ดิน</td><td>${fmt(d.buy)} บาท</td></tr>
               <tr><td>ค่าเช่าที่ดินเปล่า</td><td>${fmt(d.rent[0])} บาท</td></tr>
@@ -470,10 +515,11 @@
           finishLanding();
           return;
         }
+        const buildArt = getArtUri(d.iconTheme);
         openActionModal({
           tag: "ที่ดินของคุณเอง",
           title: `สร้างบ้านที่ ${d.name}`,
-          body: `<p>บ้านปัจจุบัน: <b>${own.houses} / 4 หลัง</b><br>สร้างเพิ่ม 1 หลังใช้เงิน <b>${fmt(d.houseBuy)} บาท</b> → ค่าเช่าจะเพิ่มเป็น <b>${fmt(d.rent[own.houses + 1])} บาท</b></p>`,
+          body: `<div class="cardVisual"><img src="${buildArt}" alt="${d.name}" /></div><p style="text-align:center;">บ้านปัจจุบัน: <b>${own.houses} / 4 หลัง</b><br>สร้างเพิ่ม 1 หลังใช้เงิน <b>${fmt(d.houseBuy)} บาท</b> → ค่าเช่าจะเพิ่มเป็น <b>${fmt(d.rent[own.houses + 1])} บาท</b></p>`,
           buttons: [
             {
               label: `สร้างบ้าน +1 (-${fmt(d.houseBuy)}฿)`,
@@ -556,11 +602,12 @@
       return;
     }
 
+    const cardArtUri = getArtUri(getCardArtTheme(card, kind));
     openActionModal({
       tag: kind === "gold" ? "✨ การ์ดสมถวิล ยินดีชุลีกร ✨" : "⚡ การ์ดตกอับ อัปประมาณ ⚡",
       title: `${kind === "gold" ? "การ์ดสีทอง" : "การ์ดสีดำ"} (${card.id})`,
       theme: kind === "gold" ? "goldTheme" : "blackTheme",
-      body: `<div class="cardVerse">“${card.verse}”</div><p><b>${card.text}</b></p>`,
+      body: `<div class="cardVisual"><img src="${cardArtUri}" alt="${card.id}" /></div><div class="cardVerse">“${card.verse}”</div><p style="text-align:center;"><b>${card.text}</b></p>`,
       buttons: [{ label: "รับผลการ์ด", cls: "bBtnPrimary", onClick: applyEffect }],
     });
   }

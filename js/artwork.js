@@ -168,6 +168,66 @@ window.GameArt = (() => {
           ${water}
         `;
         break;
+      case "goldCard":
+        art = `
+          ${baseBg("#fff9db", "#f5b726")}
+          <circle cx="60" cy="56" r="34" fill="#fff4b8" opacity="0.75"/>
+          <polygon points="60,16 69,42 96,42 74,58 82,84 60,68 38,84 46,58 24,42 51,42" fill="#ffd43b" stroke="#8a5200" stroke-width="3"/>
+          <circle cx="60" cy="54" r="10" fill="#fffdf0"/>
+          <path d="M24 96 Q60 84 96 96" fill="none" stroke="#8a5200" stroke-width="3.5" stroke-linecap="round"/>
+        `;
+        break;
+      case "blackCard":
+        art = `
+          ${baseBg("#3b3447", "#18151f")}
+          <ellipse cx="52" cy="44" rx="24" ry="15" fill="#5b5369" stroke="#231e2c" stroke-width="2.5"/>
+          <ellipse cx="72" cy="48" rx="20" ry="13" fill="#4c4459" stroke="#231e2c" stroke-width="2.5"/>
+          <polygon points="64,46 46,72 59,72 52,98 78,66 64,66" fill="#ff6b6b" stroke="#fff0f0" stroke-width="2"/>
+        `;
+        break;
+      case "robber":
+        art = `
+          ${baseBg("#ffd6d6", "#d9534f")}
+          <circle cx="60" cy="48" r="22" fill="#f7c797" stroke="#4a1c1c" stroke-width="3"/>
+          <rect x="38" y="38" width="44" height="13" rx="6" fill="#231f20"/>
+          <circle cx="51" cy="45" r="3" fill="#fff"/>
+          <circle cx="69" cy="45" r="3" fill="#fff"/>
+          <path d="M22 86 Q60 100 98 84 L92 96 Q60 106 28 96 Z" fill="#5c2810" stroke="#2e1306" stroke-width="3"/>
+          <circle cx="84" cy="70" r="11" fill="#ffd447" stroke="#7a451b" stroke-width="2.5"/>
+          <text x="84" y="75" text-anchor="middle" font-size="13" font-weight="bold" fill="#5c3312">฿</text>
+        `;
+        break;
+      case "relic":
+        art = `
+          ${baseBg("#fff0f6", "#ffd6a5")}
+          <circle cx="60" cy="44" r="24" fill="#fff3b0" opacity="0.85"/>
+          <circle cx="60" cy="44" r="12" fill="#ffffff" stroke="#d98218" stroke-width="3"/>
+          <path d="M60 88 C32 82 22 60 36 48 C46 58 54 72 60 88Z" fill="#ff7eb9" stroke="#9d174d" stroke-width="2.5"/>
+          <path d="M60 88 C88 82 98 60 84 48 C74 58 66 72 60 88Z" fill="#ff7eb9" stroke="#9d174d" stroke-width="2.5"/>
+          <path d="M60 90 C44 74 46 54 60 44 C74 54 76 74 60 90Z" fill="#ffa6d0" stroke="#9d174d" stroke-width="2.5"/>
+          <ellipse cx="60" cy="94" rx="34" ry="8" fill="#3da35d" stroke="#1e5631" stroke-width="2.5"/>
+        `;
+        break;
+      case "startFlag":
+        art = `
+          ${baseBg("#fff2b2", "#ffad42")}
+          <rect x="34" y="22" width="7" height="74" rx="3" fill="#6b3f16"/>
+          <polygon points="41,24 94,38 41,54" fill="#d94e2a" stroke="#6b1d14" stroke-width="3"/>
+          <circle cx="58" cy="39" r="5" fill="#ffd447"/>
+          ${water}
+        `;
+        break;
+      case "kathin":
+        art = `
+          ${baseBg("#d7f3ff", "#ffe599")}
+          <polygon points="60,22 92,48 28,48" fill="#d94e2a" stroke="#6b1d14" stroke-width="3"/>
+          <rect x="36" y="48" width="48" height="38" fill="#fff9eb" stroke="#6b3f16" stroke-width="3"/>
+          <circle cx="28" cy="64" r="10" fill="#ff9f1c" stroke="#7a451b" stroke-width="2.5"/>
+          <circle cx="92" cy="64" r="10" fill="#ff9f1c" stroke="#7a451b" stroke-width="2.5"/>
+          <rect x="52" y="60" width="16" height="26" rx="7" fill="#8b4d1e"/>
+          ${water}
+        `;
+        break;
       default:
         // village, monVillage, house, governor
         art = `

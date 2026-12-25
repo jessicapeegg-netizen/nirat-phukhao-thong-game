@@ -188,12 +188,34 @@ body {
 
 .tileBar {
   width: 100%;
-  height: 10px;
+  height: 11px;
   border-radius: 5px 5px 0 0;
   font-size: 8.5px;
   font-weight: 800;
   color: #fff;
-  line-height: 10px;
+  line-height: 11px;
+  flex-shrink: 0;
+}
+
+.tileArt {
+  width: 32px;
+  height: 32px;
+  border-radius: 7px;
+  object-fit: cover;
+  display: block;
+  margin: 1px auto;
+  flex-shrink: 0;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.22);
+}
+
+.tile.special-start .tileArt,
+.tile.special-skip .tileArt,
+.tile.special-gold .tileArt,
+.tile.special-black .tileArt,
+.tile.special-robber .tileArt,
+.tile.special-relic .tileArt {
+  width: 38px;
+  height: 38px;
 }
 
 .tile.special-start {
@@ -625,6 +647,31 @@ body {
   font-weight: 800;
 }
 
+.cardVisual {
+  display: flex;
+  justify-content: center;
+  margin: 4px 0 10px;
+}
+
+.cardVisual img {
+  width: 112px;
+  height: 112px;
+  border-radius: 18px;
+  border: 3px solid #9e6b3b;
+  background: #fffdf5;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.22);
+}
+
+.bModal.goldTheme .cardVisual img {
+  border-color: #c58214;
+  box-shadow: 0 8px 24px rgba(245, 183, 38, 0.45);
+}
+
+.bModal.blackTheme .cardVisual img {
+  border-color: #ff6b6b;
+  box-shadow: 0 8px 24px rgba(214, 69, 69, 0.45);
+}
+
 .cardVerse {
   background: rgba(255, 255, 255, 0.72);
   border-left: 4px solid #d98218;
@@ -634,7 +681,32 @@ body {
   font-style: italic;
 }
 
-.bModal.blackTheme .cardVerse {
+.bModal.blackTheme .cardVisual {
+  display: flex;
+  justify-content: center;
+  margin: 4px 0 10px;
+}
+
+.cardVisual img {
+  width: 112px;
+  height: 112px;
+  border-radius: 18px;
+  border: 3px solid #9e6b3b;
+  background: #fffdf5;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.22);
+}
+
+.bModal.goldTheme .cardVisual img {
+  border-color: #c58214;
+  box-shadow: 0 8px 24px rgba(245, 183, 38, 0.45);
+}
+
+.bModal.blackTheme .cardVisual img {
+  border-color: #ff6b6b;
+  box-shadow: 0 8px 24px rgba(214, 69, 69, 0.45);
+}
+
+.cardVerse {
   background: rgba(255, 255, 255, 0.08);
   border-left-color: #ff6b6b;
   color: #ffdede;

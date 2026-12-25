@@ -863,6 +863,25 @@ kbd {
   color: #fff;
 }
 
+.fateArtWrap {
+  display: flex;
+  justify-content: center;
+  margin: 4px 0 10px;
+}
+
+.fateArtImg {
+  width: 108px;
+  height: 108px;
+  border-radius: 18px;
+  border: 3px solid #c58214;
+  background: #fffdf5;
+  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.22);
+}
+
+.fateCard.black .fateArtImg {
+  border-color: #ff6b6b;
+}
+
 .fateCard.black .fateBadge {
   background: linear-gradient(90deg, #b83232, #7a1c1c);
 }

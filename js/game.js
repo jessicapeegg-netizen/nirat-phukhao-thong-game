@@ -129,6 +129,17 @@
     box.className = `card fateCard ${kind}`;
     document.getElementById("cardModalBadge").textContent =
       kind === "gold" ? "✨ การ์ดสมถวิล ยินดีชุลีกร ✨" : "⚡ การ์ดตกอับ อัปประมาณ ⚡";
+    const cardImg = document.getElementById("cardModalImg");
+    if (cardImg && window.GameArt) {
+      const themeMap = {
+        G01: "relic", G04: "market", G05: "fishery", G06: "lotusTown", G07: "temple",
+        G10: "kathin", G11: "house", G12: "monVillage", G13: "chedi", G16: "raft",
+        G18: "betel", G25: "chedi", B02: "distillery", B04: "palm", B06: "figTree",
+        B07: "kapok", B08: "riverbank", B09: "market", B13: "palace", B16: "robber",
+      };
+      const theme = themeMap[card.id] || (kind === "gold" ? "goldCard" : "blackCard");
+      cardImg.src = window.GameArt.getLandmarkDataUri(theme).uri;
+    }
     document.getElementById("cardModalTitle").textContent =
       kind === "gold" ? `โชคดี! (${card.id})` : `ระวังเคราะห์! (${card.id})`;
     document.getElementById("cardModalVerse").textContent = card.verse;

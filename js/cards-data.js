@@ -2,39 +2,39 @@
 // อ้างอิงจากกระดาน "เกมการเดินทางสู่เจดีย์ภูเขาทอง" และไฟล์โฉนดที่ดิน 24 แห่ง + การ์ดทอง 25 ใบ + การ์ดดำ 25 ใบ
 
 window.BOARD_DATA = (() => {
-  // โฉนดที่ดินครบ 24 แห่ง (ราคาและค่าเช่าตรงตามไฟล์โฉนดที่ดิน.pdf)
+  // โฉนดที่ดินครบ 24 แห่ง (ราคาและค่าเช่าตรงตามไฟล์โฉนดที่ดิน.pdf + ธีมภาพประจำสถานที่)
   const DEEDS = [
-    { id: 1, name: "วังหลวง", group: "group1", color: "#d94e2a", buy: 1000, rent: [200, 500, 800, 1000, 1500], houseBuy: 1000, houseSell: 500, landSell: 5000 },
-    { id: 2, name: "วัดประโคนปัก", group: "group1", color: "#d94e2a", buy: 1000, rent: [200, 500, 800, 1000, 1500], houseBuy: 1000, houseSell: 500, landSell: 5000 },
-    { id: 3, name: "โรงเหล้า", group: "group1", color: "#d94e2a", buy: 1000, rent: [200, 500, 800, 1000, 1500], houseBuy: 1000, houseSell: 500, landSell: 5000 },
+    { id: 1, name: "วังหลวง", iconTheme: "palace", group: "group1", color: "#d94e2a", buy: 1000, rent: [200, 500, 800, 1000, 1500], houseBuy: 1000, houseSell: 500, landSell: 5000 },
+    { id: 2, name: "วัดประโคนปัก", iconTheme: "pillar", group: "group1", color: "#d94e2a", buy: 1000, rent: [200, 500, 800, 1000, 1500], houseBuy: 1000, houseSell: 500, landSell: 5000 },
+    { id: 3, name: "โรงเหล้า", iconTheme: "distillery", group: "group1", color: "#d94e2a", buy: 1000, rent: [200, 500, 800, 1000, 1500], houseBuy: 1000, houseSell: 500, landSell: 5000 },
 
-    { id: 4, name: "บางจาก", group: "group2", color: "#e67e22", buy: 1500, rent: [300, 600, 900, 1100, 1700], houseBuy: 1500, houseSell: 700, landSell: 5500 },
-    { id: 5, name: "บางพลู", group: "group2", color: "#e67e22", buy: 1500, rent: [300, 600, 900, 1100, 1700], houseBuy: 1500, houseSell: 700, landSell: 5500 },
-    { id: 6, name: "บางพลัด", group: "group2", color: "#e67e22", buy: 1500, rent: [300, 600, 900, 1100, 1700], houseBuy: 1500, houseSell: 700, landSell: 5500 },
+    { id: 4, name: "บางจาก", iconTheme: "palm", group: "group2", color: "#e67e22", buy: 1500, rent: [300, 600, 900, 1100, 1700], houseBuy: 1500, houseSell: 700, landSell: 5500 },
+    { id: 5, name: "บางพลู", iconTheme: "betel", group: "group2", color: "#e67e22", buy: 1500, rent: [300, 600, 900, 1100, 1700], houseBuy: 1500, houseSell: 700, landSell: 5500 },
+    { id: 6, name: "บางพลัด", iconTheme: "village", group: "group2", color: "#e67e22", buy: 1500, rent: [300, 600, 900, 1100, 1700], houseBuy: 1500, houseSell: 700, landSell: 5500 },
 
-    { id: 7, name: "บางโพธิ์", group: "group3", color: "#d4ac0d", buy: 2000, rent: [500, 800, 1100, 1300, 2000], houseBuy: 2000, houseSell: 1000, landSell: 6000 },
-    { id: 8, name: "บ้านญวน", group: "group3", color: "#d4ac0d", buy: 2000, rent: [500, 800, 1100, 1300, 2000], houseBuy: 2000, houseSell: 1000, landSell: 6000 },
-    { id: 9, name: "ตลาดแก้ว", group: "group3", color: "#d4ac0d", buy: 2000, rent: [500, 800, 1100, 1300, 2000], houseBuy: 2000, houseSell: 1000, landSell: 6000 },
+    { id: 7, name: "บางโพธิ์", iconTheme: "boTree", group: "group3", color: "#d4ac0d", buy: 2000, rent: [500, 800, 1100, 1300, 2000], houseBuy: 2000, houseSell: 1000, landSell: 6000 },
+    { id: 8, name: "บ้านญวน", iconTheme: "fishery", group: "group3", color: "#d4ac0d", buy: 2000, rent: [500, 800, 1100, 1300, 2000], houseBuy: 2000, houseSell: 1000, landSell: 6000 },
+    { id: 9, name: "ตลาดแก้ว", iconTheme: "market", group: "group3", color: "#d4ac0d", buy: 2000, rent: [500, 800, 1100, 1300, 2000], houseBuy: 2000, houseSell: 1000, landSell: 6000 },
 
-    { id: 10, name: "ตลาดขวัญ", group: "group4", color: "#27ae60", buy: 2500, rent: [700, 1000, 1400, 1800, 2200], houseBuy: 2500, houseSell: 1200, landSell: 6500 },
-    { id: 11, name: "บางธรณี", group: "group4", color: "#27ae60", buy: 2500, rent: [700, 1000, 1400, 1800, 2200], houseBuy: 2500, houseSell: 1200, landSell: 6500 },
-    { id: 12, name: "เกาะเกร็ด", group: "group4", color: "#27ae60", buy: 2500, rent: [700, 1000, 1400, 1800, 2200], houseBuy: 2500, houseSell: 1200, landSell: 6500 },
+    { id: 10, name: "ตลาดขวัญ", iconTheme: "market", group: "group4", color: "#27ae60", buy: 2500, rent: [700, 1000, 1400, 1800, 2200], houseBuy: 2500, houseSell: 1200, landSell: 6500 },
+    { id: 11, name: "บางธรณี", iconTheme: "riverbank", group: "group4", color: "#27ae60", buy: 2500, rent: [700, 1000, 1400, 1800, 2200], houseBuy: 2500, houseSell: 1200, landSell: 6500 },
+    { id: 12, name: "เกาะเกร็ด", iconTheme: "monVillage", group: "group4", color: "#27ae60", buy: 2500, rent: [700, 1000, 1400, 1800, 2200], houseBuy: 2500, houseSell: 1200, landSell: 6500 },
 
-    { id: 13, name: "บางพูด", group: "group5", color: "#16a085", buy: 3000, rent: [900, 1200, 1500, 2000, 2500], houseBuy: 3000, houseSell: 1500, landSell: 7000 },
-    { id: 14, name: "บ้านใหม่", group: "group5", color: "#16a085", buy: 3000, rent: [900, 1200, 1500, 2000, 2500], houseBuy: 3000, houseSell: 1500, landSell: 7000 },
-    { id: 15, name: "บางเดื่อ", group: "group5", color: "#16a085", buy: 3000, rent: [900, 1200, 1500, 2000, 2500], houseBuy: 3000, houseSell: 1500, landSell: 7000 },
+    { id: 13, name: "บางพูด", iconTheme: "village", group: "group5", color: "#16a085", buy: 3000, rent: [900, 1200, 1500, 2000, 2500], houseBuy: 3000, houseSell: 1500, landSell: 7000 },
+    { id: 14, name: "บ้านใหม่", iconTheme: "house", group: "group5", color: "#16a085", buy: 3000, rent: [900, 1200, 1500, 2000, 2500], houseBuy: 3000, houseSell: 1500, landSell: 7000 },
+    { id: 15, name: "บางเดื่อ", iconTheme: "figTree", group: "group5", color: "#16a085", buy: 3000, rent: [900, 1200, 1500, 2000, 2500], houseBuy: 3000, houseSell: 1500, landSell: 7000 },
 
-    { id: 16, name: "บางหลวง", group: "group6", color: "#2980b9", buy: 3500, rent: [900, 1200, 1500, 2000, 2500], houseBuy: 3000, houseSell: 1500, landSell: 7500 },
-    { id: 17, name: "เชิงราก", group: "group6", color: "#2980b9", buy: 3500, rent: [900, 1200, 1500, 2000, 2500], houseBuy: 3000, houseSell: 1500, landSell: 7500 },
-    { id: 18, name: "สามโคก", group: "group6", color: "#2980b9", buy: 3500, rent: [900, 1200, 1500, 2000, 2500], houseBuy: 3000, houseSell: 1500, landSell: 7500 },
+    { id: 16, name: "บางหลวง", iconTheme: "raft", group: "group6", color: "#2980b9", buy: 3500, rent: [900, 1200, 1500, 2000, 2500], houseBuy: 3000, houseSell: 1500, landSell: 7500 },
+    { id: 17, name: "เชิงราก", iconTheme: "temple", group: "group6", color: "#2980b9", buy: 3500, rent: [900, 1200, 1500, 2000, 2500], houseBuy: 3000, houseSell: 1500, landSell: 7500 },
+    { id: 18, name: "สามโคก", iconTheme: "lotusTown", group: "group6", color: "#2980b9", buy: 3500, rent: [900, 1200, 1500, 2000, 2500], houseBuy: 3000, houseSell: 1500, landSell: 7500 },
 
-    { id: 19, name: "บ้านงิ้ว", group: "group7", color: "#8e44ad", buy: 4000, rent: [1000, 1500, 2000, 2500, 3000], houseBuy: 3500, houseSell: 2000, landSell: 8000 },
-    { id: 20, name: "เกาะใหญ่ราชคราม", group: "group7", color: "#8e44ad", buy: 4000, rent: [1000, 1500, 2000, 2500, 3000], houseBuy: 3500, houseSell: 2000, landSell: 8000 },
-    { id: 21, name: "กรุงเก่า", group: "group7", color: "#8e44ad", buy: 4500, rent: [1000, 1500, 2000, 2500, 3000], houseBuy: 3500, houseSell: 2000, landSell: 8000 },
+    { id: 19, name: "บ้านงิ้ว", iconTheme: "kapok", group: "group7", color: "#8e44ad", buy: 4000, rent: [1000, 1500, 2000, 2500, 3000], houseBuy: 3500, houseSell: 2000, landSell: 8000 },
+    { id: 20, name: "เกาะใหญ่ราชคราม", iconTheme: "island", group: "group7", color: "#8e44ad", buy: 4000, rent: [1000, 1500, 2000, 2500, 3000], houseBuy: 3500, houseSell: 2000, landSell: 8000 },
+    { id: 21, name: "กรุงเก่า", iconTheme: "palace", group: "group7", color: "#8e44ad", buy: 4500, rent: [1000, 1500, 2000, 2500, 3000], houseBuy: 3500, houseSell: 2000, landSell: 8000 },
 
-    { id: 22, name: "จวนจอมผู้รั้ง", group: "group8", color: "#b03a2e", buy: 4500, rent: [1000, 1500, 2000, 2500, 3000], houseBuy: 3500, houseSell: 2000, landSell: 8500 },
-    { id: 23, name: "วัดพระเมรุ", group: "group8", color: "#b03a2e", buy: 5000, rent: [1000, 1500, 2000, 2500, 3000], houseBuy: 3500, houseSell: 2000, landSell: 8500 },
-    { id: 24, name: "เจดีย์ภูเขาทอง", group: "group8", color: "#b03a2e", buy: 5000, rent: [1000, 1500, 2000, 2500, 3000], houseBuy: 3500, houseSell: 2000, landSell: 8500 },
+    { id: 22, name: "จวนจอมผู้รั้ง", iconTheme: "governor", group: "group8", color: "#b03a2e", buy: 4500, rent: [1000, 1500, 2000, 2500, 3000], houseBuy: 3500, houseSell: 2000, landSell: 8500 },
+    { id: 23, name: "วัดพระเมรุ", iconTheme: "temple", group: "group8", color: "#b03a2e", buy: 5000, rent: [1000, 1500, 2000, 2500, 3000], houseBuy: 3500, houseSell: 2000, landSell: 8500 },
+    { id: 24, name: "เจดีย์ภูเขาทอง", iconTheme: "chedi", group: "group8", color: "#b03a2e", buy: 5000, rent: [1000, 1500, 2000, 2500, 3000], houseBuy: 3500, houseSell: 2000, landSell: 8500 },
   ];
 
   // ผังกระดาน 32 ช่อง วนทวนเข็มนาฬิกาตามกระดานจริง (มุม 4 ด้าน + ด้านละ 7 ช่อง = 32 ช่อง)
