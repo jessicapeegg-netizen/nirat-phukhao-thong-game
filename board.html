@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/board.css?v=20261225-6" />
+  <link rel="stylesheet" href="css/board.css?v=20261225-8" />
 </head>
 <body>
   <div class="boardApp">
@@ -19,6 +19,16 @@
         <h1>🎲 บอร์ดเกมเศรษฐี: นิราศภูเขาทอง</h1>
       </div>
       <div class="bTopActions">
+        <div class="viewSwitch" role="group" aria-label="สลับมุมมองกระดาน">
+          <button type="button" class="vBtn active" data-view="2d">🖼️ 2D</button>
+          <button type="button" class="vBtn" data-view="3d">🧊 3D</button>
+          <button type="button" class="vBtn" data-view="top">🗺️ Top View</button>
+        </div>
+        <div class="rotControls" id="rotControls" style="display:none;">
+          <button type="button" class="bBtn bBtnGhost bBtnSm" id="rotLeftBtn" title="หมุนซ้าย">↺</button>
+          <button type="button" class="bBtn bBtnGhost bBtnSm" id="rotResetBtn" title="รีเซ็ตมุม">⟳</button>
+          <button type="button" class="bBtn bBtnGhost bBtnSm" id="rotRightBtn" title="หมุนขวา">↻</button>
+        </div>
         <span class="bTimer" id="timerBadge">⏱️ ไม่จำกัดเวลา</span>
         <button id="boardRulesBtn" type="button" class="bBtn bBtnGhost">📖 กติกา</button>
         <button id="boardSoundBtn" type="button" class="bBtn bBtnGhost">🔊 เสียง ON</button>
@@ -141,6 +151,6 @@
   <script src="js/artwork.js?v=20261225-6"></script>
   <script src="js/audio.js?v=20261225-6"></script>
   <script src="js/sheets.js?v=20261225-6"></script>
-  <script src="js/board-game.js?v=20261225-7"></script>
+  <script src="js/board-game.js?v=20261225-8"></script>
 </body>
 </html>

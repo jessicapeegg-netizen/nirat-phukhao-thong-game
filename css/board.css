@@ -94,6 +94,45 @@ body {
   font-size: 16px;
 }
 
+.bBtnSm {
+  padding: 6px 10px;
+  font-size: 13px;
+}
+
+/* ปุ่มสลับมุมมอง 2D / 3D / Top View */
+.viewSwitch {
+  display: inline-flex;
+  background: rgba(255, 249, 235, 0.14);
+  border: 2px solid var(--gold);
+  border-radius: 12px;
+  padding: 2px;
+  gap: 2px;
+}
+
+.vBtn {
+  border: none;
+  background: transparent;
+  color: #fff3c7;
+  font-family: var(--font);
+  font-size: 12.5px;
+  font-weight: 800;
+  padding: 5px 10px;
+  border-radius: 9px;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
+  white-space: nowrap;
+}
+
+.vBtn.active {
+  background: var(--gold);
+  color: var(--wood-dark);
+}
+
+.rotControls {
+  display: inline-flex;
+  gap: 4px;
+}
+
 .bBtnPrimary {
   background: linear-gradient(180deg, #ffbe44, #d97c10);
   color: #fff;
@@ -139,7 +178,9 @@ body {
 .boardWrap {
   width: 100%;
   overflow-x: auto;
+  overflow-y: visible;
   -webkit-overflow-scrolling: touch;
+  transition: padding 0.35s ease;
 }
 
 /* กระดาน 9x9 = 32 ช่องรอบขอบ */
@@ -157,6 +198,74 @@ body {
   min-width: 600px;
   margin: 0 auto;
   box-shadow: 0 16px 38px rgba(0, 0, 0, 0.38);
+  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.45s ease, width 0.35s ease;
+  transform-origin: center center;
+}
+
+/* ===== โหมด 3D (โต๊ะบอร์ดเกม 3 มิติ) ===== */
+.boardApp[data-view="3d"] .boardWrap {
+  perspective: 1350px;
+  padding: 26px 12px 54px;
+}
+
+.boardApp[data-view="3d"] .boardGrid {
+  transform-style: preserve-3d;
+  transform: rotateX(34deg) rotateZ(var(--board-rot, -6deg)) scale(0.92);
+  box-shadow:
+    0 8px 0 #3a1d08,
+    0 14px 0 #2b1405,
+    0 20px 0 #1f0d03,
+    0 36px 56px rgba(0, 0, 0, 0.6);
+}
+
+.boardApp[data-view="3d"] .tile {
+  transform-style: preserve-3d;
+  box-shadow: 0 3px 0 rgba(77, 42, 16, 0.55);
+}
+
+.boardApp[data-view="3d"] .tile:hover {
+  transform: translateZ(14px) scale(1.04);
+  box-shadow: 0 14px 20px rgba(0, 0, 0, 0.4);
+}
+
+.boardApp[data-view="3d"] .tile.activeTile {
+  transform: translateZ(10px);
+}
+
+.boardApp[data-view="3d"] .token {
+  transform: translateZ(18px) rotateX(-34deg) scale(1.18);
+  box-shadow: 0 8px 10px rgba(0, 0, 0, 0.55);
+}
+
+.boardApp[data-view="3d"] .boardCenter {
+  transform: translateZ(4px);
+  box-shadow: inset 0 0 18px rgba(77, 42, 16, 0.25);
+}
+
+/* ===== โหมด Top View (มุมมองจากด้านบนเต็มจอ) ===== */
+.boardApp[data-view="top"] .bMain {
+  grid-template-columns: 1fr;
+  max-width: 1120px;
+}
+
+.boardApp[data-view="top"] .boardGrid {
+  width: min(92vh, 94vw, 940px);
+  min-width: 560px;
+  gap: 3px;
+  border-width: 6px;
+  box-shadow: 0 0 0 3px var(--gold), 0 14px 36px rgba(0, 0, 0, 0.42);
+}
+
+.boardApp[data-view="top"] .token {
+  width: 24px;
+  height: 24px;
+  font-size: 12px;
+  border-width: 2.5px;
+}
+
+.boardApp[data-view="top"] .bSidebar {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
 }
 
 .tile {

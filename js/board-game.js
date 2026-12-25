@@ -791,6 +791,52 @@
   };
   document.getElementById("playAgainBoardBtn").onclick = () => window.location.reload();
 
+  // ระบบสลับมุมมอง 2D / 3D / Top View + หมุนองศากระดานในโหมด 3D
+  const boardAppEl = document.querySelector(".boardApp");
+  const boardGridEl = document.getElementById("boardGrid");
+  const rotControls = document.getElementById("rotControls");
+  let boardAngle = -6;
+
+  function applyBoardAngle() {
+    boardGridEl.style.setProperty("--board-rot", `${boardAngle}deg`);
+  }
+
+  function setViewMode(mode) {
+    const valid = ["2d", "3d", "top"].includes(mode) ? mode : "2d";
+    boardAppEl.dataset.view = valid;
+    document.querySelectorAll(".vBtn").forEach((btn) => {
+      btn.classList.toggle("active", btn.dataset.view === valid);
+    });
+    rotControls.style.display = valid === "3d" ? "inline-flex" : "none";
+    if (valid === "3d") applyBoardAngle();
+    try {
+      localStorage.setItem("nirat_board_view", valid);
+    } catch (_) {}
+  }
+
+  document.querySelectorAll(".vBtn").forEach((btn) => {
+    btn.onclick = () => setViewMode(btn.dataset.view);
+  });
+
+  document.getElementById("rotLeftBtn").onclick = () => {
+    boardAngle -= 15;
+    applyBoardAngle();
+  };
+  document.getElementById("rotRightBtn").onclick = () => {
+    boardAngle += 15;
+    applyBoardAngle();
+  };
+  document.getElementById("rotResetBtn").onclick = () => {
+    boardAngle = -6;
+    applyBoardAngle();
+  };
+
+  let savedView = "2d";
+  try {
+    savedView = localStorage.getItem("nirat_board_view") || "2d";
+  } catch (_) {}
+  setViewMode(savedView);
+
   buildBoard();
   renderPlayerSetupInputs();
 })();
