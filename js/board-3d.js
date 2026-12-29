@@ -303,28 +303,31 @@ window.Board3D = (() => {
     const T = window.THREE;
 
     scene = new T.Scene();
-    scene.background = new T.Color(0x4eb1c9);
-    scene.fog = new T.Fog(0x4eb1c9, 22, 48);
+    scene.background = new T.Color(0x2d7d96);
+    scene.fog = new T.Fog(0x2d7d96, 24, 52);
 
     const w = Math.max(320, container.clientWidth || 800);
     const h = Math.max(320, container.clientHeight || 600);
     camera = new T.PerspectiveCamera(42, w / h, 0.1, 100);
-    camera.position.set(0, 12.2, 11.4);
+    camera.position.set(0, 10.8, 9.6);
 
     renderer = new T.WebGLRenderer({ antialias: true, alpha: false });
     renderer.setPixelRatio(Math.min(2, window.devicePixelRatio || 1));
     renderer.setSize(w, h);
+    renderer.outputEncoding = T.sRGBEncoding;
+    renderer.toneMapping = T.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 0.88;
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = T.PCFSoftShadowMap;
     container.innerHTML = "";
     container.appendChild(renderer.domElement);
 
-    // แสงธรรมชาติอบอุ่น
-    const hemi = new T.HemisphereLight(0xfffbe6, 0x2b7a9b, 0.85);
+    // แสงนุ่มสมดุล ไม่จ้าเกินไป เพื่อให้เห็นภาพและสีบนกระดานชัดเจน
+    const hemi = new T.HemisphereLight(0xfff4dd, 0x1b4d63, 0.52);
     scene.add(hemi);
 
-    const sun = new T.DirectionalLight(0xfff4d6, 0.95);
-    sun.position.set(9, 16, 8);
+    const sun = new T.DirectionalLight(0xfff1d0, 0.58);
+    sun.position.set(8, 15, 7);
     sun.castShadow = true;
     sun.shadow.mapSize.width = 1024;
     sun.shadow.mapSize.height = 1024;
@@ -337,10 +340,10 @@ window.Board3D = (() => {
     sun.shadow.camera.bottom = -d;
     scene.add(sun);
 
-    // ผืนน้ำทะเลรอบเกาะ
+    // ผืนน้ำทะเลรอบเกาะโทนสีฟ้าเข้มสบายตา
     waterMesh = new T.Mesh(
       new T.PlaneGeometry(80, 80),
-      new T.MeshStandardMaterial({ color: 0x3fa7c4, roughness: 0.35, metalness: 0.1 }),
+      new T.MeshStandardMaterial({ color: 0x256d85, roughness: 0.55, metalness: 0.05 }),
     );
     waterMesh.rotation.x = -Math.PI / 2;
     waterMesh.position.y = -0.58;
@@ -351,7 +354,7 @@ window.Board3D = (() => {
     const islandWidth = 9 * TILE_STEP + 0.8;
     const sandBase = new T.Mesh(
       new T.BoxGeometry(islandWidth + 0.6, 0.55, islandWidth + 0.6),
-      new T.MeshStandardMaterial({ color: 0xe6c88c, roughness: 0.85 }),
+      new T.MeshStandardMaterial({ color: 0xc29b5c, roughness: 0.92 }),
     );
     sandBase.position.y = -0.34;
     sandBase.receiveShadow = true;
@@ -359,19 +362,20 @@ window.Board3D = (() => {
 
     const boardDeck = new T.Mesh(
       new T.BoxGeometry(islandWidth, 0.24, islandWidth),
-      new T.MeshStandardMaterial({ color: 0x6b3f16, roughness: 0.7 }),
+      new T.MeshStandardMaterial({ color: 0x4d2a10, roughness: 0.85 }),
     );
     boardDeck.position.y = -0.02;
     boardDeck.receiveShadow = true;
     scene.add(boardDeck);
 
-    // พื้นกลางกระดาน (แปะลายปกบอร์ดเกมจริงแบบนุ่มนวล)
+    // พื้นกลางกระดาน (แปะลายปกบอร์ดเกมจริงแบบคมชัดไม่สะท้อนจ้า)
     const texLoader = new T.TextureLoader();
     const centerSize = 7 * TILE_STEP - 0.1;
-    const centerMat = new T.MeshStandardMaterial({ color: 0xf7e7c4, roughness: 0.85 });
+    const centerMat = new T.MeshStandardMaterial({ color: 0xd9c39a, roughness: 0.96, metalness: 0.0 });
     texLoader.load("assets/board/cover.jpg", (tex) => {
+      tex.encoding = T.sRGBEncoding;
       centerMat.map = tex;
-      centerMat.color.setHex(0xffffff);
+      centerMat.color.setHex(0xe8e0d0);
       centerMat.needsUpdate = true;
     });
     const centerPlane = new T.Mesh(new T.BoxGeometry(centerSize, 0.08, centerSize), centerMat);
@@ -396,19 +400,21 @@ window.Board3D = (() => {
       [3.1, 0, 0.95],
     ].forEach(([tx, tz, sc]) => scene.add(createTree3D(tx, tz, sc)));
 
-    // สร้างช่องเดิน 3D ครบ 32 ช่องพร้อมแปะภาพจริง
+    // สร้างช่องเดิน 3D ครบ 32 ช่องพร้อมแปะภาพจริง (เนื้อด้านไม่สะท้อนแสงจ้า + สีสดคมชัด)
     tileMeshes = [];
     houseGroups = {};
-    const sideMat = new T.MeshStandardMaterial({ color: 0x8b5421, roughness: 0.7 });
+    const sideMat = new T.MeshStandardMaterial({ color: 0x5c3412, roughness: 0.88 });
 
     tilesData.forEach((tile) => {
       const { x, z } = tileIndexToXZ(tile.index);
-      const topMat = new T.MeshStandardMaterial({ color: 0xf8ecd1, roughness: 0.6 });
+      const topMat = new T.MeshStandardMaterial({ color: 0xebd8b0, roughness: 0.96, metalness: 0.0 });
       const imgUrl = getTileImgFn(tile);
       if (imgUrl) {
         texLoader.load(imgUrl, (tex) => {
+          tex.encoding = T.sRGBEncoding;
+          tex.anisotropy = renderer.capabilities.getMaxAnisotropy ? Math.min(8, renderer.capabilities.getMaxAnisotropy()) : 4;
           topMat.map = tex;
-          topMat.color.setHex(0xffffff);
+          topMat.color.setHex(0xf2ece0);
           topMat.needsUpdate = true;
         });
       }
@@ -557,7 +563,7 @@ window.Board3D = (() => {
 
   function resetCamera() {
     if (!camera || !controls) return;
-    camera.position.set(0, 12.2, 11.4);
+    camera.position.set(0, 10.8, 9.6);
     controls.target.set(0, 0.4, 0);
     controls.update();
   }
