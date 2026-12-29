@@ -1695,7 +1695,7 @@
   }
 
   function setViewMode(mode) {
-    const valid = ["2d", "3d", "top"].includes(mode) ? mode : "2d";
+    const valid = ["top", "3d"].includes(mode) ? mode : "top";
     boardAppEl.dataset.view = valid;
     document.querySelectorAll(".vBtn").forEach((btn) => {
       btn.classList.toggle("active", btn.dataset.view === valid);
@@ -1732,9 +1732,9 @@
     if (window.Board3D) window.Board3D.resetCamera();
   };
 
-  let savedView = "2d";
+  let savedView = "top";
   try {
-    savedView = localStorage.getItem("nirat_board_view") || "2d";
+    savedView = localStorage.getItem("nirat_board_view") || "top";
   } catch (_) {}
   setViewMode(savedView);
 

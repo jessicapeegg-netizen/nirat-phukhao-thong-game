@@ -18,7 +18,7 @@
       m2Title: "โหมดที่ 2: บอร์ดเกมเศรษฐีนิราศภูเขาทอง",
       m2Desc: "ทอยลูกเต๋าเดินรอบกระดาน <b>32 ช่อง</b> พร้อมภาพสมจริง โฉนด <b>24 แห่ง</b> การ์ดทอง/การ์ดดำ 50 ใบ และ <b>ตอบคำถามวรรณคดีรับส่วนลดซื้อที่ดิน 30% / ลดค่าเช่า 50%</b>",
       m2Features: [
-        "✅ มุมมอง 2D / 3D หมุนอิสระ / Top View 3 คอลัมน์",
+        "✅ มุมมอง Top View 3 คอลัมน์ / 3D หมุนอิสระ",
         "✅ กติกา 3 ภาษา (ไทย / EN / 中文) + เซฟเกมอัตโนมัติ",
         "✅ นายธนาคารอัตโนมัติ + บันทึกผู้ชนะลง Google Sheets",
       ],
@@ -43,7 +43,7 @@
       m2Title: "Mode 2: Monopoly Literature Board Game",
       m2Desc: "Roll dice around a <b>32-tile illustrated board</b> with <b>24 real land deeds</b>, 50 fate cards, and <b>literature quiz discounts (30% off land / 50% off rent)</b>.",
       m2Features: [
-        "✅ Switchable 2D / Free-Orbit 3D / 3-Column Top View",
+        "✅ Switchable 3-Column Top View / Free-Orbit 3D",
         "✅ Trilingual rules (TH / EN / 中文) + Auto-Save",
         "✅ Automated Banker + Google Sheets Leaderboard",
       ],
@@ -68,7 +68,7 @@
       m2Title: "模式二：金山寺游记大富翁",
       m2Desc: "掷骰子畅游 <b>32 格精美实景棋盘</b>，含 <b>24 张真实地契</b>、50 张命运卡，以及 <b>文学答题享购地 7 折 / 租金半价</b>。",
       m2Features: [
-        "✅ 支持 2D / 自由旋转 3D / 三栏俯视图切换",
+        "✅ 支持三栏俯视图 / 自由旋转 3D 切换",
         "✅ 三语规则（泰 / 英 / 中）+ 自动存档",
         "✅ 自动银行结算 + Google Sheets 冠军记录",
       ],
