@@ -2,8 +2,14 @@
 (() => {
   const { DEED_BY_ID, BOARD_TILES, GOLD_CARDS, BLACK_CARDS } = window.BOARD_DATA;
   const PLAYER_COLORS = ["#d94e2a", "#2980b9", "#27ae60", "#8e44ad", "#d4ac0d"];
-  const START_MONEY = 10000;
-  const PASS_START_BONUS = 1000;
+  const getCfg = () => window.GAME_CONFIG || {};
+  const getStartMoney = () => Number(getCfg().BOARD_START_MONEY) || 10000;
+  const getPassStartBonus = () => Number(getCfg().BOARD_PASS_START ?? 1000);
+  const getOddEvenUses = () => Number(getCfg().BOARD_ODD_EVEN_USES ?? 3);
+  const getQuizMode = () => String(getCfg().BOARD_QUIZ_MODE || "hybrid");
+  const getQuizBonus = () => Number(getCfg().BOARD_QUIZ_BONUS ?? 500);
+  const getBuyDiscountPct = () => Math.max(0, Math.min(80, Number(getCfg().BOARD_QUIZ_BUY_DISCOUNT ?? 30)));
+  const getRentDiscountPct = () => Math.max(0, Math.min(100, Number(getCfg().BOARD_QUIZ_RENT_DISCOUNT ?? 50)));
 
   let players = [];
   let ownership = {}; // deedId -> { ownerIdx, houses: 0..4 }
@@ -586,8 +592,9 @@
       const prevPos = p.pos;
       p.pos = (p.pos + dir + BOARD_TILES.length) % BOARD_TILES.length;
       if (dir > 0 && p.pos === 0 && prevPos !== 0) {
-        p.money += PASS_START_BONUS;
-        addLog(`🚩 <b>${p.name}</b> ผ่านจุด Start รับเบี้ยเลี้ยง +${fmt(PASS_START_BONUS)} บาท!`);
+        const passBonus = getPassStartBonus();
+        p.money += passBonus;
+        addLog(`🚩 <b>${p.name}</b> ผ่านจุด Start รับเบี้ยเลี้ยง +${fmt(passBonus)} บาท!`);
         window.GameAudio.playFx("lotus");
       }
       remaining--;
@@ -650,13 +657,28 @@
       const d = DEED_BY_ID[tile.deedId];
       const own = ownership[d.id];
 
-      // 1) ที่ดินว่าง -> ซื้อได้
+      // 1) ที่ดินว่าง -> รองรับกติกาจากหลังบ้าน (hybrid / strict / optional)
+      const qMode = getQuizMode();
+      const qBonus = getQuizBonus();
+      const buyDiscPct = getBuyDiscountPct();
+      const rentDiscPct = getRentDiscountPct();
+
       if (!own) {
         if (p.isBot) {
-          if (p.money >= d.buy + 1200) {
-            p.money -= d.buy;
+          const botCorrect = Math.random() < 0.65;
+          if (qMode !== "optional") {
+            if (botCorrect && qBonus > 0) {
+              p.money += qBonus;
+              addLog(`🤖 <b>${p.name}</b> ตอบคำถามที่ ${d.name} ถูก! รับโบนัส +${fmt(qBonus)}฿`);
+            } else if (!botCorrect) {
+              addLog(`🤖 <b>${p.name}</b> ตอบคำถามที่ ${d.name} ผิด`);
+            }
+          }
+          const botPrice = botCorrect && qMode !== "optional" ? Math.round(d.buy * (1 - buyDiscPct / 100)) : d.buy;
+          if ((qMode !== "strict" || botCorrect) && p.money >= botPrice + 1200) {
+            p.money -= botPrice;
             ownership[d.id] = { ownerIdx: pIdx, houses: 0 };
-            addLog(`📜 <b>${p.name}</b> ซื้อโฉนด ${d.name} (${fmt(d.buy)}฿)`);
+            addLog(`📜 <b>${p.name}</b> ซื้อโฉนด ${d.name} (${fmt(botPrice)}฿)`);
             window.GameAudio.playFx("ok");
           } else {
             addLog(`➡️ <b>${p.name}</b> ผ่านโฉนด ${d.name}`);
@@ -673,8 +695,80 @@
         }
 
         const buyArt = getDeedCardImg(d.id);
-        const discountBuy = Math.round(d.buy * 0.7);
+        const discountBuy = Math.round(d.buy * (1 - buyDiscPct / 100));
         const stageQ = findStageQuestion(d.name);
+
+        const openBuyChoiceModal = (priceToPay, headerNote) => {
+          openActionModal({
+            tag: `โฉนดหมายเลข ${d.id}`,
+            title: `ถึง ${d.name} (ที่ดินว่าง)`,
+            body: `
+              <div class="cardVisual"><img class="realCardImg" src="${buyArt}" alt="โฉนด ${d.name}" /></div>
+              <p style="text-align:center;margin:8px 0 0;">${headerNote}<br>เงินคงเหลือ: <b>${fmt(p.money)} บาท</b></p>
+            `,
+            buttons: [
+              {
+                label: `ซื้อที่ดิน (-${fmt(priceToPay)}฿)`,
+                cls: "bBtnPrimary",
+                disabled: p.money < priceToPay,
+                onClick: () => {
+                  p.money -= priceToPay;
+                  ownership[d.id] = { ownerIdx: pIdx, houses: 0 };
+                  addLog(`📜 <b>${p.name}</b> ซื้อโฉนด ${d.name} (${fmt(priceToPay)}฿)`);
+                  window.GameAudio.playFx("ok");
+                  finishLanding();
+                },
+              },
+              {
+                label: "ไม่ซื้อ / ผ่าน",
+                cls: "bBtnGhost",
+                onClick: () => {
+                  addLog(`➡️ <b>${p.name}</b> ไม่ซื้อโฉนด ${d.name}`);
+                  finishLanding();
+                },
+              },
+            ],
+          });
+        };
+
+        // โหมดผสม (hybrid) หรือโหมดเข้มข้น (strict): เด้งคำถามก่อนทันทีเมื่อตกช่องโฉนด
+        if ((qMode === "hybrid" || qMode === "strict") && stageQ) {
+          openLiteratureQuizModal(
+            stageQ,
+            `ด่านคำถามประจำโฉนด: ${d.name}`,
+            `ถูก +${fmt(qBonus)}฿ & ลด ${buyDiscPct}%`,
+            (isOk, ansText) => {
+              if (isOk) {
+                if (qBonus > 0) p.money += qBonus;
+                addLog(`✅ <b>${p.name}</b> ตอบถูกที่ ${d.name}! รับโบนัส +${fmt(qBonus)}฿ และสิทธิ์ลดราคา ${buyDiscPct}%`);
+                window.GameAudio.playFx("win");
+                renderBoardState();
+                openBuyChoiceModal(
+                  discountBuy,
+                  `✅ ตอบถูก! รับโบนัส +${fmt(qBonus)}฿ และซื้อได้ในราคาลด ${buyDiscPct}% (<b>${fmt(discountBuy)}฿</b>)`,
+                );
+              } else {
+                addLog(`❌ <b>${p.name}</b> ตอบผิดที่ ${d.name} (เฉลย: ${ansText})`);
+                window.GameAudio.playFx("bad");
+                if (qMode === "strict") {
+                  showSimpleModal(
+                    "โหมดเข้มข้น",
+                    `ตอบไม่ถูกต้อง (${d.name})`,
+                    `<p style="text-align:center;">เฉลยที่ถูกต้องคือ: <b>${ansText}</b><br>หมดสิทธิ์ซื้อที่ดินในตานี้</p>`,
+                  );
+                  finishLanding();
+                } else {
+                  openBuyChoiceModal(
+                    d.buy,
+                    `❌ ตอบผิด (เฉลย: <b>${ansText}</b>) • ยังสามารถซื้อได้ในราคาเต็ม <b>${fmt(d.buy)}฿</b>`,
+                  );
+                }
+              }
+            },
+          );
+          return;
+        }
+
         const buyButtons = [
           {
             label: `ซื้อเต็มราคา (-${fmt(d.buy)}฿)`,
@@ -691,14 +785,14 @@
         ];
         if (stageQ && p.money >= discountBuy) {
           buyButtons.push({
-            label: `📚 ตอบคำถามลด 30% (${fmt(discountBuy)}฿)`,
+            label: `📚 ตอบคำถามลด ${buyDiscPct}% (${fmt(discountBuy)}฿)`,
             cls: "bBtnSecondary",
             onClick: () => {
-              openLiteratureQuizModal(stageQ, `ตอบคำถามชิงส่วนลด: ${d.name}`, "ลดราคา 30%", (isOk, ansText) => {
+              openLiteratureQuizModal(stageQ, `ตอบคำถามชิงส่วนลด: ${d.name}`, `ลดราคา ${buyDiscPct}%`, (isOk, ansText) => {
                 if (isOk) {
                   p.money -= discountBuy;
                   ownership[d.id] = { ownerIdx: pIdx, houses: 0 };
-                  addLog(`✅ <b>${p.name}</b> ตอบถูก! ซื้อโฉนด ${d.name} ลด 30% เหลือ ${fmt(discountBuy)}฿`);
+                  addLog(`✅ <b>${p.name}</b> ตอบถูก! ซื้อโฉนด ${d.name} ลด ${buyDiscPct}% เหลือ ${fmt(discountBuy)}฿`);
                   window.GameAudio.playFx("win");
                 } else {
                   addLog(`❌ <b>${p.name}</b> ตอบผิด (เฉลย: ${ansText}) ไม่ได้รับส่วนลด`);
@@ -730,7 +824,7 @@
         return;
       }
 
-      // 2) ที่ดินของตัวเอง -> สร้างบ้านเพิ่ม (สูงสุด 4 หลัง)
+      // 2) ที่ดินของตัวเอง -> สร้างบ้านเพิ่ม (สูงสุด 4 หลัง) + รองรับคำถามรับโบนัส/ส่วนลด
       if (own.ownerIdx === pIdx) {
         if (own.houses >= 4) {
           addLog(`🏘️ <b>${p.name}</b> แวะตรวจเยี่ยมบ้าน 4 หลังที่ ${d.name}`);
@@ -754,44 +848,81 @@
         }
 
         const buildArt = getDeedCardImg(d.id);
-        openActionModal({
-          tag: "ที่ดินของคุณเอง",
-          title: `สร้างบ้านที่ ${d.name}`,
-          body: `<div class="cardVisual"><img class="realCardImg" src="${buildArt}" alt="โฉนด ${d.name}" /></div><p style="text-align:center;">บ้านปัจจุบัน: <b>${own.houses} / 4 หลัง</b><br>สร้างเพิ่ม 1 หลังใช้เงิน <b>${fmt(d.houseBuy)} บาท</b> → ค่าเช่าจะเพิ่มเป็น <b>${fmt(d.rent[own.houses + 1])} บาท</b></p>`,
-          buttons: [
-            {
-              label: `สร้างบ้าน +1 (-${fmt(d.houseBuy)}฿)`,
-              cls: "bBtnPrimary",
-              disabled: p.money < d.houseBuy,
-              onClick: () => {
-                p.money -= d.houseBuy;
-                own.houses++;
-                addLog(`🏠 <b>${p.name}</b> สร้างบ้านหลังที่ ${own.houses} ที่ ${d.name}`);
-                window.GameAudio.playFx("ok");
-                finishLanding();
+        const discHouse = Math.round(d.houseBuy * (1 - buyDiscPct / 100));
+        const openBuildChoice = (cost, note) => {
+          openActionModal({
+            tag: "ที่ดินของคุณเอง",
+            title: `สร้างบ้านที่ ${d.name}`,
+            body: `<div class="cardVisual"><img class="realCardImg" src="${buildArt}" alt="โฉนด ${d.name}" /></div><p style="text-align:center;">${note}<br>บ้านปัจจุบัน: <b>${own.houses} / 4 หลัง</b> → ค่าเช่าจะเพิ่มเป็น <b>${fmt(d.rent[own.houses + 1])} บาท</b></p>`,
+            buttons: [
+              {
+                label: `สร้างบ้าน +1 (-${fmt(cost)}฿)`,
+                cls: "bBtnPrimary",
+                disabled: p.money < cost,
+                onClick: () => {
+                  p.money -= cost;
+                  own.houses++;
+                  addLog(`🏠 <b>${p.name}</b> สร้างบ้านหลังที่ ${own.houses} ที่ ${d.name} (-${fmt(cost)}฿)`);
+                  window.GameAudio.playFx("ok");
+                  finishLanding();
+                },
               },
+              { label: "ยังไม่สร้าง", cls: "bBtnGhost", onClick: finishLanding },
+            ],
+          });
+        };
+
+        const buildQ = findStageQuestion(d.name);
+        if ((qMode === "hybrid" || qMode === "strict") && buildQ) {
+          openLiteratureQuizModal(
+            buildQ,
+            `ตอบคำถามสร้างบ้านที่ ${d.name}`,
+            `ถูก +${fmt(qBonus)}฿ & ลด ${buyDiscPct}%`,
+            (isOk, ansText) => {
+              if (isOk) {
+                if (qBonus > 0) p.money += qBonus;
+                addLog(`✅ <b>${p.name}</b> ตอบถูก! รับโบนัส +${fmt(qBonus)}฿ และสร้างบ้านลด ${buyDiscPct}%`);
+                window.GameAudio.playFx("win");
+                renderBoardState();
+                openBuildChoice(discHouse, `✅ ตอบถูก! สร้างบ้านลด ${buyDiscPct}% เหลือ <b>${fmt(discHouse)}฿</b>`);
+              } else {
+                addLog(`❌ <b>${p.name}</b> ตอบผิดที่ ${d.name} (เฉลย: ${ansText})`);
+                window.GameAudio.playFx("bad");
+                if (qMode === "strict") {
+                  showSimpleModal("โหมดเข้มข้น", `ตอบไม่ถูกต้อง (${d.name})`, `<p style="text-align:center;">เฉลย: <b>${ansText}</b><br>ยังไม่สามารถสร้างบ้านในตานี้</p>`);
+                  finishLanding();
+                } else {
+                  openBuildChoice(d.houseBuy, `❌ ตอบผิด (เฉลย: <b>${ansText}</b>) • สร้างบ้านราคาปกติ <b>${fmt(d.houseBuy)}฿</b>`);
+                }
+              }
             },
-            { label: "ยังไม่สร้าง", cls: "bBtnGhost", onClick: finishLanding },
-          ],
-        });
+          );
+          return;
+        }
+
+        openBuildChoice(d.houseBuy, `สร้างเพิ่ม 1 หลังใช้เงิน <b>${fmt(d.houseBuy)} บาท</b>`);
         return;
       }
 
-      // 3) ที่ดินของคนอื่น -> เลือกตอบคำถามลดค่าเช่า 50% หรือจ่ายเต็ม (บอทจ่ายอัตโนมัติ)
+      // 3) ที่ดินของคนอื่น -> รองรับเด้งคำถามลดค่าเช่า (ตามค่าหลังบ้าน)
       const owner = players[own.ownerIdx];
       const rent = d.rent[own.houses];
-      const halfRent = Math.round(rent / 2);
+      const discountedRent = Math.round(rent * (1 - rentDiscPct / 100));
       const payRentNow = (amount, note) => {
         p.money -= amount;
         if (!owner.bankrupt) owner.money += amount;
         addLog(`💸 <b>${p.name}</b> ${note} ${d.name} ให้ <b>${owner.name}</b> จำนวน ${fmt(amount)} บาท`);
-        window.GameAudio.playFx("bad");
+        window.GameAudio.playFx(amount === 0 ? "win" : "bad");
         finishLanding();
       };
 
       const rentStageQ = findStageQuestion(d.name);
       if (p.isBot || !rentStageQ) {
-        payRentNow(rent, "จ่ายค่าเช่า");
+        if (p.isBot && qMode !== "optional" && Math.random() < 0.65) {
+          payRentNow(discountedRent, `ตอบถูก! ลดค่าเช่า ${rentDiscPct}%`);
+        } else {
+          payRentNow(rent, "จ่ายค่าเช่า");
+        }
         return;
       }
 
@@ -801,22 +932,40 @@
         return;
       }
 
+      if (qMode === "hybrid" || qMode === "strict") {
+        openLiteratureQuizModal(
+          rentStageQ,
+          `ตกที่ดินของ ${owner.name} (${d.name})`,
+          `ตอบถูกลดค่าเช่า ${rentDiscPct}%`,
+          (isOk, ansText) => {
+            if (isOk) {
+              window.GameAudio.playFx("win");
+              payRentNow(discountedRent, `ตอบถูก! จ่ายค่าเช่าลด ${rentDiscPct}%`);
+            } else {
+              addLog(`❌ <b>${p.name}</b> ตอบผิด (เฉลย: ${ansText}) จ่ายค่าเช่าเต็มจำนวน`);
+              payRentNow(rent, "จ่ายค่าเช่าเต็มจำนวน");
+            }
+          },
+        );
+        return;
+      }
+
       openActionModal({
         tag: `ที่ดินของ ${owner.name}`,
         title: `ต้องจ่ายค่าเช่า ${d.name}`,
         body: `
           <div class="cardVisual"><img class="realCardImg" src="${getDeedCardImg(d.id)}" alt="โฉนด ${d.name}" /></div>
-          <p style="text-align:center;">ค่าเช่าปกติ <b>${fmt(rent)} บาท</b> (บ้าน ${own.houses} หลัง)<br>ตอบคำถามวรรณคดีถูก <b>ลดค่าเช่าเหลือ 50% (${fmt(halfRent)} บาท)</b>!</p>
+          <p style="text-align:center;">ค่าเช่าปกติ <b>${fmt(rent)} บาท</b> (บ้าน ${own.houses} หลัง)<br>ตอบคำถามวรรณคดีถูก <b>ลดค่าเช่า ${rentDiscPct}% (เหลือ ${fmt(discountedRent)} บาท)</b>!</p>
         `,
         buttons: [
           {
-            label: `📚 ตอบคำถามลดค่าเช่า 50% (${fmt(halfRent)}฿)`,
+            label: `📚 ตอบคำถามลดค่าเช่า ${rentDiscPct}% (${fmt(discountedRent)}฿)`,
             cls: "bBtnSecondary",
             onClick: () => {
-              openLiteratureQuizModal(rentStageQ, `ตอบคำถามลดค่าเช่า: ${d.name}`, "ลดค่าเช่า 50%", (isOk, ansText) => {
+              openLiteratureQuizModal(rentStageQ, `ตอบคำถามลดค่าเช่า: ${d.name}`, `ลดค่าเช่า ${rentDiscPct}%`, (isOk, ansText) => {
                 if (isOk) {
                   window.GameAudio.playFx("win");
-                  payRentNow(halfRent, "ตอบถูก! จ่ายค่าเช่าครึ่งราคา");
+                  payRentNow(discountedRent, `ตอบถูก! จ่ายค่าเช่าลด ${rentDiscPct}%`);
                 } else {
                   addLog(`❌ <b>${p.name}</b> ตอบผิด (เฉลย: ${ansText}) จ่ายค่าเช่าเต็มจำนวน`);
                   payRentNow(rent, "จ่ายค่าเช่าเต็มจำนวน");
@@ -1132,9 +1281,9 @@
         name,
         isBot,
         character,
-        oddEvenLeft: 3,
+        oddEvenLeft: getOddEvenUses(),
         color: PLAYER_COLORS[i],
-        money: START_MONEY,
+        money: getStartMoney(),
         pos: 0,
         skip: 0,
         bankrupt: false,
@@ -1594,9 +1743,9 @@
       name: p.name,
       isBot: false,
       character: (window.Board3D && window.Board3D.CHARACTER_CATALOG[i % 6].id) || "sunthorn",
-      oddEvenLeft: 3,
+      oddEvenLeft: getOddEvenUses(),
       color: PLAYER_COLORS[i % PLAYER_COLORS.length],
-      money: START_MONEY,
+      money: getStartMoney(),
       pos: 0,
       skip: 0,
       bankrupt: false,

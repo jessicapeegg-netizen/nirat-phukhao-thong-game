@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="th">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover" />
+  <title>หลังบ้านครู — ตั้งค่าระบบเกมนิราศภูเขาทอง</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Ctext y='.9em' font-size='90'%3E%E2%9A%99%EF%B8%8F%3C/text%3E%3C/svg%3E" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="css/admin.css?v=20261225-30" />
+</head>
+<body>
+  <div class="adminWrap">
+    <header class="adminTop">
+      <div class="adminBrand">
+        <a href="index.html" class="aBtn aBtnGhost">🏠 หน้าหลัก</a>
+        <h1>⚙️ ระบบหลังบ้านครู — ตั้งค่าเกมนิราศภูเขาทอง</h1>
+      </div>
+      <div class="adminStatusPill" id="syncBadge">⏳ กำลังโหลดค่าตั้งค่า...</div>
+    </header>
+
+    <!-- หน้าจอล็อก PIN -->
+    <section class="adminCard pinGate" id="pinGate">
+      <h2>🔐 กรอกรหัส PIN สำหรับคุณครู</h2>
+      <p class="aSub">รหัส PIN เริ่มต้นคือ <b>1234</b> (สามารถเปลี่ยนรหัสใหม่ได้ด้านใน)</p>
+      <form id="pinForm" class="pinForm">
+        <input id="pinInput" type="password" inputmode="numeric" placeholder="กรอกรหัส PIN" required />
+        <button type="submit" class="aBtn aBtnPrimary">ปลดล็อกเข้าตั้งค่า</button>
+      </form>
+      <div id="pinMsg" class="aMsg"></div>
+    </section>
+
+    <!-- แผงตั้งค่าหลัก (แสดงหลังปลดล็อก) -->
+    <main id="adminPanel" style="display:none;">
+      <form id="settingsForm" class="settingsGrid">
+        <!-- หมวด 1: ข้อมูลโรงเรียน & เกียรติบัตร -->
+        <section class="adminCard">
+          <h2>🏫 1. ข้อมูลโรงเรียนและเกียรติบัตร</h2>
+          <div class="fieldGrid">
+            <label>ชื่อโรงเรียน / กลุ่มสาระฯ
+              <input type="text" id="cfg_SCHOOL_NAME" />
+            </label>
+            <label>ชื่อคุณครูผู้สอน (แสดงบนเกียรติบัตร)
+              <input type="text" id="cfg_TEACHER_NAME" />
+            </label>
+            <label>ตำแหน่งผู้รับรอง
+              <input type="text" id="cfg_TEACHER_TITLE" />
+            </label>
+            <label class="checkField">
+              <input type="checkbox" id="cfg_SHOW_CERT_DATE" />
+              <span>แสดงวันที่ออกเกียรติบัตรภาษาไทยอัตโนมัติ</span>
+            </label>
+          </div>
+        </section>
+
+        <!-- หมวด 2: โหมดล่องเรือ -->
+        <section class="adminCard">
+          <h2>🚣 2. ตั้งค่าโหมดที่ 1: เกมล่องเรือผจญภัย</h2>
+          <div class="fieldGrid">
+            <label>จำนวนหัวใจเริ่มต้น (ดวง)
+              <input type="number" id="cfg_INITIAL_LIFE" min="1" max="10" />
+            </label>
+            <label>คะแนนต่อด่านที่ตอบถูก
+              <input type="number" id="cfg_SCORE_PER_STAGE" min="5" max="100" step="5" />
+            </label>
+            <label>จำนวนดอกบัวสำหรับแลกชีวิต +1
+              <input type="number" id="cfg_LOTUS_FOR_EXTRA_LIFE" min="3" max="30" />
+            </label>
+            <label class="checkField">
+              <input type="checkbox" id="cfg_ALLOW_GAME_OVER_ON_WRONG_ANSWER" />
+              <span>ตอบคำถามผิดจนหัวใจเหลือ 0 แล้วจบเกมทันที</span>
+            </label>
+          </div>
+        </section>
+
+        <!-- หมวด 3: โหมดบอร์ดเกม + กติกาคำถาม -->
+        <section class="adminCard span2">
+          <h2>🎲 3. ตั้งค่าโหมดที่ 2: บอร์ดเกมเศรษฐี & กติกาตอบคำถาม</h2>
+          <div class="fieldGrid fieldGrid3">
+            <label>กติกาคำถามเมื่อตกช่องโฉนด (1–24)
+              <select id="cfg_BOARD_QUIZ_MODE">
+                <option value="hybrid">✨ โหมดผสม (เด้งถามทุกช่อง: ตอบถูกได้โบนัส+ส่วนลด / ผิดซื้อราคาเต็มได้)</option>
+                <option value="strict">📚 โหมดเข้มข้น (เด้งถามทุกช่อง: ต้องตอบถูกถึงซื้อที่ดิน/สร้างบ้านได้)</option>
+                <option value="optional">🎯 โหมดเลือกกดเอง (กดปุ่มตอบคำถามเองเมื่ออยากได้ส่วนลด)</option>
+              </select>
+            </label>
+            <label>โบนัสเมื่อตอบคำถามถูก (บาท)
+              <input type="number" id="cfg_BOARD_QUIZ_BONUS" min="0" max="5000" step="100" />
+            </label>
+            <label>ส่วนลดซื้อที่ดิน/สร้างบ้านเมื่อตอบถูก (%)
+              <input type="number" id="cfg_BOARD_QUIZ_BUY_DISCOUNT" min="0" max="80" step="5" />
+            </label>
+            <label>ส่วนลดค่าเช่าเมื่อตอบถูก (% | 100 = ฟรี)
+              <input type="number" id="cfg_BOARD_QUIZ_RENT_DISCOUNT" min="0" max="100" step="10" />
+            </label>
+            <label>เงินเริ่มต้นผู้เล่นแต่ละคน (บาท)
+              <input type="number" id="cfg_BOARD_START_MONEY" min="3000" max="50000" step="1000" />
+            </label>
+            <label>เงินเบี้ยเลี้ยงเมื่อผ่านจุด Start (บาท)
+              <input type="number" id="cfg_BOARD_PASS_START" min="0" max="10000" step="500" />
+            </label>
+            <label>สิทธิ์เลือกทอย คู่-คี่ ต่อผู้เล่น (ครั้ง)
+              <input type="number" id="cfg_BOARD_ODD_EVEN_USES" min="0" max="10" />
+            </label>
+            <label>เปลี่ยนรหัส PIN ใหม่ (เว้นว่างหากไม่เปลี่ยน)
+              <input type="password" id="cfg_NEW_PIN" inputmode="numeric" placeholder="อย่างน้อย 4 ตัวอักษร" />
+            </label>
+          </div>
+        </section>
+
+        <!-- แถบปุ่มบันทึก -->
+        <div class="adminSaveBar span2">
+          <div id="saveMsg" class="aMsg"></div>
+          <div class="saveBtns">
+            <button type="button" id="resetDefaultBtn" class="aBtn aBtnGhost">↺ คืนค่าเริ่มต้น</button>
+            <button type="submit" id="saveSettingsBtn" class="aBtn aBtnPrimary aBtnLg">💾 บันทึกการตั้งค่าลง Google Sheets</button>
+          </div>
+        </div>
+      </form>
+    </main>
+  </div>
+
+  <script src="js/config.js?v=20261225-30"></script>
+  <script src="js/admin.js?v=20261225-30"></script>
+</body>
+</html>

@@ -1,18 +1,15 @@
 /**
- * Google Apps Script สำหรับรับคะแนนจากเกม "นิราศภูเขาทอง: ล่องเรือผจญภัย"
- * และบันทึกลง Google Sheets อัตโนมัติ (รองรับการเล่นพร้อมกันทั้งห้องเรียนด้วย LockService)
+ * Google Apps Script สำหรับเกม "นิราศภูเขาทอง" (2-in-1 + ระบบหลังบ้านตั้งค่าเกม)
+ * - แท็บ "คะแนนนิราศภูเขาทอง": เก็บผลคะแนนนักเรียนทั้งโหมดล่องเรือและโหมดบอร์ดเกม + ดึง Leaderboard
+ * - แท็บ "ตั้งค่าเกม": เก็บค่าตั้งค่าหลังบ้านครู (ชื่อโรงเรียน, ชื่อครู, กติกาคำถาม, โบนัส, ส่วนลด, เงินเริ่มต้น ฯลฯ)
  *
- * วิธีติดตั้ง:
- * 1. สร้าง Google Sheet ใหม่ -> เมนู ส่วนขยาย (Extensions) -> Apps Script
- * 2. ลบโค้ดเดิมออกทั้งหมด แล้ววางโค้ดไฟล์นี้ลงไป -> กดบันทึก
- * 3. กด "ทำให้ใช้งานได้" (Deploy) -> "การทำให้ใช้งานได้รายการใหม่" (New deployment)
- * 4. เลือกประเภทเป็น "เว็บแอป" (Web app)
- *    - ดำเนินการในฐานะ (Execute as): ฉัน (Me)
- *    - ผู้ที่มีสิทธิ์เข้าถึง (Who has access): ทุกคน (Anyone)
- * 5. คัดลอก Web App URL ไปวางในไฟล์ js/config.js ที่ช่อง GOOGLE_SCRIPT_URL
+ * วิธีอัปเดตเมื่อแก้โค้ดนี้:
+ * Deploy -> Manage deployments -> กดรูปดินสอ -> Version: New version -> Deploy (URL เดิมไม่เปลี่ยน)
  */
 
 const SHEET_NAME = "คะแนนนิราศภูเขาทอง";
+const SETTINGS_SHEET_NAME = "ตั้งค่าเกม";
+const DEFAULT_ADMIN_PIN = "1234";
 
 const HEADERS = [
   "วัน-เวลา (ไทย)",
@@ -34,13 +31,11 @@ const HEADERS = [
 function getOrCreateSheet() {
   const ss = SpreadsheetApp.getActiveSpreadsheet();
   let sheet = ss.getSheetByName(SHEET_NAME);
-  if (!sheet) {
-    sheet = ss.insertSheet(SHEET_NAME);
-  }
+  if (!sheet) sheet = ss.insertSheet(SHEET_NAME);
   if (sheet.getLastRow() === 0) {
     sheet.appendRow(HEADERS);
-    const headerRange = sheet.getRange(1, 1, 1, HEADERS.length);
-    headerRange
+    sheet
+      .getRange(1, 1, 1, HEADERS.length)
       .setFontWeight("bold")
       .setBackground("#4d2a10")
       .setFontColor("#fff4cc")
@@ -50,9 +45,59 @@ function getOrCreateSheet() {
   return sheet;
 }
 
-// ใช้เปิดลิงก์ Web App เพื่อทดสอบสถานะ หรือดึงตารางอันดับ (?action=leaderboard)
+function getOrCreateSettingsSheet() {
+  const ss = SpreadsheetApp.getActiveSpreadsheet();
+  let sheet = ss.getSheetByName(SETTINGS_SHEET_NAME);
+  if (!sheet) sheet = ss.insertSheet(SETTINGS_SHEET_NAME);
+  if (sheet.getLastRow() === 0) {
+    sheet.appendRow(["คีย์ตั้งค่า (Key)", "ค่า (Value)"]);
+    sheet
+      .getRange(1, 1, 1, 2)
+      .setFontWeight("bold")
+      .setBackground("#1b5e7a")
+      .setFontColor("#ffffff");
+    sheet.appendRow(["ADMIN_PIN", "'" + DEFAULT_ADMIN_PIN]);
+    sheet.setFrozenRows(1);
+  }
+  return sheet;
+}
+
+function readSettingsObject(includePin) {
+  const sheet = getOrCreateSettingsSheet();
+  const lastRow = sheet.getLastRow();
+  const out = {};
+  if (lastRow >= 2) {
+    const vals = sheet.getRange(2, 1, lastRow - 1, 2).getDisplayValues();
+    for (let i = 0; i < vals.length; i++) {
+      const k = String(vals[i][0] || "").trim();
+      const v = String(vals[i][1] || "").trim();
+      if (!k) continue;
+      if (k === "ADMIN_PIN" && !includePin) continue;
+      if (v === "true") out[k] = true;
+      else if (v === "false") out[k] = false;
+      else if (v !== "" && !isNaN(Number(v)) && k !== "ADMIN_PIN") out[k] = Number(v);
+      else out[k] = v;
+    }
+  }
+  return out;
+}
+
+function jsonOut(obj) {
+  return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(ContentService.MimeType.JSON);
+}
+
+// GET: ทดสอบสถานะ / ดึง Leaderboard (?action=leaderboard) / ดึงค่าตั้งค่า (?action=get_settings)
 function doGet(e) {
   const action = e && e.parameter && e.parameter.action ? String(e.parameter.action) : "";
+
+  if (action === "get_settings") {
+    try {
+      return jsonOut({ ok: true, settings: readSettingsObject(false) });
+    } catch (err) {
+      return jsonOut({ ok: false, error: String(err) });
+    }
+  }
+
   if (action === "leaderboard") {
     try {
       const sheet = getOrCreateSheet();
@@ -81,33 +126,55 @@ function doGet(e) {
       rows.sort(function (a, b) {
         return b.score - a.score || b.pct - a.pct;
       });
-      return ContentService.createTextOutput(
-        JSON.stringify({ ok: true, rows: rows.slice(0, 100) }),
-      ).setMimeType(ContentService.MimeType.JSON);
+      return jsonOut({ ok: true, rows: rows.slice(0, 100) });
     } catch (err) {
-      return ContentService.createTextOutput(
-        JSON.stringify({ ok: false, error: String(err) }),
-      ).setMimeType(ContentService.MimeType.JSON);
+      return jsonOut({ ok: false, error: String(err) });
     }
   }
 
-  return ContentService.createTextOutput(
-    JSON.stringify({
-      ok: true,
-      service: "Nirat Phukhao Thong Game Sheets API",
-      sheetName: SHEET_NAME,
-    }),
-  ).setMimeType(ContentService.MimeType.JSON);
+  return jsonOut({
+    ok: true,
+    service: "Nirat Phukhao Thong Game Sheets API",
+    sheetName: SHEET_NAME,
+    settingsSheet: SETTINGS_SHEET_NAME,
+  });
 }
 
-// รับข้อมูลผลคะแนนแบบ POST จากหน้าเกม (GitHub Pages)
+// POST: บันทึกคะแนนนักเรียน (ค่าเริ่มต้น) หรือบันทึกค่าตั้งค่าหลังบ้าน (action === "save_settings")
 function doPost(e) {
   const lock = LockService.getScriptLock();
   try {
     lock.waitLock(15000);
-
     const raw = e && e.postData && e.postData.contents ? e.postData.contents : "{}";
     const data = JSON.parse(raw);
+
+    if (data.action === "save_settings") {
+      const current = readSettingsObject(true);
+      const expectedPin = String(current.ADMIN_PIN || DEFAULT_ADMIN_PIN);
+      if (String(data.pin || "") !== expectedPin) {
+        return jsonOut({ ok: false, error: "รหัส PIN ไม่ถูกต้อง" });
+      }
+      const nextSettings = data.settings || {};
+      const sheet = getOrCreateSettingsSheet();
+      const merged = Object.assign({}, current, nextSettings);
+      if (data.newPin && String(data.newPin).trim().length >= 4) {
+        merged.ADMIN_PIN = String(data.newPin).trim();
+      } else {
+        merged.ADMIN_PIN = expectedPin;
+      }
+
+      const lastRow = sheet.getLastRow();
+      if (lastRow >= 2) {
+        sheet.getRange(2, 1, lastRow - 1, 2).clearContent();
+      }
+      const entries = Object.keys(merged).map(function (k) {
+        return [k, "'" + String(merged[k])];
+      });
+      if (entries.length) {
+        sheet.getRange(2, 1, entries.length, 2).setValues(entries);
+      }
+      return jsonOut({ ok: true, savedKeys: entries.length });
+    }
 
     const sheet = getOrCreateSheet();
     const nowThai = Utilities.formatDate(new Date(), "Asia/Bangkok", "yyyy-MM-dd HH:mm:ss");
@@ -119,30 +186,20 @@ function doPost(e) {
       "'" + String(data.room || "-"),
       "'" + String(data.no || "-"),
       Number(data.score || 0),
-      Number(data.maxScore || 500),
+      Number(data.maxScore || 520),
       Number(data.pct || 0),
       String(data.assessment || "-"),
       Number(data.stagesCleared || 0),
-      Number(data.totalStages || 25),
+      Number(data.totalStages || 26),
       Number(data.correctCount || 0),
       Number(data.totalLotusCollected || 0),
       Number(data.livesRemaining || 0),
       statusText,
     ]);
 
-    return ContentService.createTextOutput(
-      JSON.stringify({
-        ok: true,
-        row: sheet.getLastRow(),
-      }),
-    ).setMimeType(ContentService.MimeType.JSON);
+    return jsonOut({ ok: true, row: sheet.getLastRow() });
   } catch (err) {
-    return ContentService.createTextOutput(
-      JSON.stringify({
-        ok: false,
-        error: String(err && err.message ? err.message : err),
-      }),
-    ).setMimeType(ContentService.MimeType.JSON);
+    return jsonOut({ ok: false, error: String(err && err.message ? err.message : err) });
   } finally {
     lock.releaseLock();
   }

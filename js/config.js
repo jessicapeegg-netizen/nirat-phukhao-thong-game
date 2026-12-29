@@ -1,12 +1,10 @@
-// การตั้งค่าหลักของเกม นิราศภูเขาทอง: ล่องเรือผจญภัย
-// แก้ไขค่าต่างๆ ได้ที่นี่โดยไม่ต้องแตะโค้ดระบบหลัก
+// การตั้งค่าหลักของเกม นิราศภูเขาทอง (2-in-1)
+// รองรับการอัปเดตค่าอัตโนมัติจากหน้าหลังบ้านครู (admin.html) ผ่าน Google Sheets และ localStorage
 window.GAME_CONFIG = {
-  // วาง Web App URL ที่ได้จากการ Deploy Google Apps Script (ไฟล์ gas/Code.gs)
-  // ตัวอย่าง: "https://script.google.com/macros/s/AKfycbxxxxxxxxxxxxxxxx/exec"
-  // หากยังเว้นว่างไว้ เกมจะยังเล่นได้ปกติและแจ้งว่ายังไม่ได้เชื่อมต่อ Google Sheet
-  GOOGLE_SCRIPT_URL: "https://script.google.com/macros/s/AKfycbxAY8zPnrcs1bjxd9WnMUY9KRM47W09c-KI2uCzo_uld9dqfelB8mtGUb2nkvyx3Orw/exec",
+  GOOGLE_SCRIPT_URL:
+    "https://script.google.com/macros/s/AKfycbxAY8zPnrcs1bjxd9WnMUY9KRM47W09c-KI2uCzo_uld9dqfelB8mtGUb2nkvyx3Orw/exec",
 
-  // ชื่อเกมและรายละเอียดบนเกียรติบัตร (ปรับชื่อโรงเรียนและครูผู้สอนได้ที่นี่)
+  // ชื่อเกมและรายละเอียดบนเกียรติบัตร
   GAME_TITLE: "นิราศภูเขาทอง: ล่องเรือผจญภัย",
   GAME_SUBTITLE: "ตามรอยวรรณคดีสุนทรภู่ 26 สถานที่สำคัญ",
   CERT_ORG: "สื่อการเรียนรู้วิชาภาษาไทย (วรรณคดีนิราศภูเขาทอง)",
@@ -15,7 +13,7 @@ window.GAME_CONFIG = {
   TEACHER_TITLE: "ผู้รับรองผลการเรียนรู้",
   SHOW_CERT_DATE: true,
 
-  // ค่าพื้นฐานของเกมเพลย์
+  // ตั้งค่าโหมดที่ 1: เกมล่องเรือผจญภัย
   INITIAL_LIFE: 5,
   MAX_LIFE: 8,
   SCORE_PER_STAGE: 20,
@@ -24,10 +22,19 @@ window.GAME_CONFIG = {
   PLAYER_SPEED: 5.2,
   JUMP_VELOCITY: -14.2,
   GRAVITY: 0.65,
-
-  // หากตั้งเป็น false ตอบคำถามผิดจะไม่ลดชีวิตต่ำกว่า 1 ดวง (นักเรียนสามารถเล่นให้จบครบ 25 ด่านได้)
-  // หากตั้งเป็น true ตอบผิดจนชีวิตเหลือ 0 จะจบเกมทันที
   ALLOW_GAME_OVER_ON_WRONG_ANSWER: false,
+
+  // ตั้งค่าโหมดที่ 2: บอร์ดเกมเศรษฐีนิราศภูเขาทอง
+  BOARD_START_MONEY: 10000,
+  BOARD_PASS_START: 1000,
+  BOARD_ODD_EVEN_USES: 3,
+  // "hybrid" = เด้งคำถามทุกช่อง ตอบถูกได้โบนัส+ส่วนลด / ตอบผิดซื้อราคาเต็มได้
+  // "strict" = เด้งคำถามทุกช่อง ต้องตอบถูกถึงซื้อที่ดิน/สร้างบ้านได้
+  // "optional" = เลือกกดตอบคำถามเองเมื่ออยากได้ส่วนลด
+  BOARD_QUIZ_MODE: "hybrid",
+  BOARD_QUIZ_BONUS: 500,
+  BOARD_QUIZ_BUY_DISCOUNT: 30, // เปอร์เซ็นต์ส่วนลดซื้อที่ดิน/สร้างบ้านเมื่อตอบถูก
+  BOARD_QUIZ_RENT_DISCOUNT: 50, // เปอร์เซ็นต์ส่วนลดค่าเช่าเมื่อตอบถูก (100 = ฟรีค่าเช่า)
 
   // เกณฑ์การประเมินผล (%)
   ASSESSMENT_TIERS: [
@@ -38,3 +45,41 @@ window.GAME_CONFIG = {
     { minPct: 0, label: "ปรับปรุง" },
   ],
 };
+
+// โหลดค่าตั้งค่าจากแคชทันที + ดึงล่าสุดจาก Google Sheets แบบพื้นหลัง
+(function initLiveConfig() {
+  const CACHE_KEY = "nirat_remote_settings_v1";
+  const applySettings = (obj) => {
+    if (!obj || typeof obj !== "object") return;
+    Object.keys(obj).forEach((k) => {
+      if (k in window.GAME_CONFIG && k !== "GOOGLE_SCRIPT_URL" && k !== "ASSESSMENT_TIERS") {
+        window.GAME_CONFIG[k] = obj[k];
+      }
+    });
+  };
+
+  try {
+    const cached = localStorage.getItem(CACHE_KEY);
+    if (cached) applySettings(JSON.parse(cached));
+  } catch (_) {}
+
+  window.loadRemoteGameConfig = async function () {
+    const url = (window.GAME_CONFIG.GOOGLE_SCRIPT_URL || "").trim();
+    if (!url) return window.GAME_CONFIG;
+    try {
+      const sep = url.includes("?") ? "&" : "?";
+      const res = await fetch(`${url}${sep}action=get_settings&t=${Date.now()}`, { redirect: "follow" });
+      if (!res.ok) return window.GAME_CONFIG;
+      const data = await res.json();
+      if (data && data.ok && data.settings) {
+        applySettings(data.settings);
+        try {
+          localStorage.setItem(CACHE_KEY, JSON.stringify(data.settings));
+        } catch (_) {}
+      }
+    } catch (_) {}
+    return window.GAME_CONFIG;
+  };
+
+  window.loadRemoteGameConfig();
+})();
