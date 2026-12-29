@@ -591,9 +591,15 @@
         }
       }
 
-      // เช็คเข้าใกล้สถานที่สำคัญเพื่อเปิดคำถาม
-      const near = stages.find((s) => !s.done && Math.abs(player.x - s.x) < 96);
-      if (near && (keys.enter || keys.act)) {
+      // เมื่อล่องเรือถึงสถานที่ที่ยังไม่ได้ตอบ -> เปิดคำถามอัตโนมัติทันที
+      const near = stages.find((s) => !s.done && Math.abs(player.x - s.x) < 72);
+      if (near) {
+        keys.left = false;
+        keys.right = false;
+        keys.arrowleft = false;
+        keys.arrowright = false;
+        keys.a = false;
+        keys.d = false;
         keys.enter = false;
         keys.act = false;
         openStage(near);
@@ -772,7 +778,7 @@
         drawRoundedRect(sx - promptW / 2, ry + 46 * sc, promptW, 28, 14);
         ctx.fillStyle = "#fff8dc";
         ctx.font = 'bold 12.5px "Noto Sans Thai", Tahoma, sans-serif';
-        ctx.fillText(vp.input === "touch" ? "แตะปุ่ม เปิดคำถาม" : "กด Enter / เปิดคำถาม", sx, ry + 46 * sc + 14);
+        ctx.fillText("กำลังเข้าสู่ด่านคำถาม...", sx, ry + 46 * sc + 14);
       }
     }
 
