@@ -307,14 +307,14 @@ body {
   font-family: var(--font);
   font-weight: 800;
   font-size: 12.5px;
-  background: linear-gradient(180deg, #ff85b3, #e6397b);
+  background: linear-gradient(180deg, #c2185b, #981046);
   color: #fff;
   cursor: pointer;
 }
 
 #exchangeBtn:disabled {
-  background: #cbbba3;
-  color: #776b5c;
+  background: #dfd2be;
+  color: #4a3828;
   cursor: not-allowed;
 }
 
@@ -451,13 +451,13 @@ body {
 
 .verse {
   background: var(--cream-soft);
-  border-left: 5px solid var(--gold-deep);
-  border-radius: 10px;
+  border: 2px solid #e0bf7a;
+  border-radius: 12px;
   padding: 10px 14px;
   white-space: pre-line;
   font-size: clamp(14px, 1.8vw, 16px);
   line-height: 1.6;
-  color: #4a2a0f;
+  color: #3d210b;
   margin-bottom: 10px;
 }
 
@@ -537,7 +537,7 @@ body {
   font-family: var(--font);
   font-size: clamp(15px, 1.8vw, 17px);
   font-weight: 800;
-  background: linear-gradient(180deg, #f5b726, #d98218);
+  background: linear-gradient(180deg, #c4620a, #964400);
   color: #fff;
   cursor: pointer;
 }
@@ -747,10 +747,10 @@ kbd {
   font-family: var(--font);
   font-size: clamp(16px, 2vw, 18px);
   font-weight: 800;
-  background: linear-gradient(180deg, #ffbe44, #df7f12);
+  background: linear-gradient(180deg, #c4620a, #964400);
   color: #fff;
   cursor: pointer;
-  box-shadow: 0 6px 16px rgba(223, 127, 18, 0.35);
+  box-shadow: 0 6px 16px rgba(150, 68, 0, 0.35);
 }
 
 .sheetHint {
@@ -770,7 +770,7 @@ kbd {
 
 .certRibbon {
   display: inline-block;
-  background: linear-gradient(90deg, #ff85b3, #ffbe5c);
+  background: linear-gradient(90deg, #a81c56, #b54500);
   color: #fff;
   font-weight: 800;
   font-size: clamp(12.5px, 1.8vw, 15px);
@@ -876,17 +876,17 @@ kbd {
 }
 
 .btnPrimary {
-  background: linear-gradient(180deg, #f5b726, #d98218);
+  background: linear-gradient(180deg, #c4620a, #964400);
   color: #fff;
 }
 
 .btnSecondary {
-  background: #2b7a9b;
+  background: #1b5e7a;
   color: #fff;
 }
 
 .btnWarn {
-  background: #d94e2a;
+  background: #b83214;
   color: #fff;
 }
 
@@ -896,12 +896,12 @@ kbd {
 }
 
 .btnReview {
-  background: #6f42c1;
+  background: #5a2da8;
   color: #fff;
 }
 
 .btnBoardNext {
-  background: linear-gradient(180deg, #2b94bd, #155c7a);
+  background: linear-gradient(180deg, #1b698a, #11475e);
   color: #fff;
   padding: 10px 14px;
   border-radius: 12px;
@@ -910,7 +910,7 @@ kbd {
 }
 
 .finaleBanner {
-  background: linear-gradient(90deg, #ff85b3, #ffbe44);
+  background: linear-gradient(90deg, #a81c56, #b54500);
   color: #fff;
   font-weight: 800;
   font-size: 15px;
@@ -955,11 +955,13 @@ kbd {
 }
 
 .reviewItem.ok {
-  border-left: 6px solid var(--ok);
+  border-color: var(--ok);
+  background: #f2fbf4;
 }
 
 .reviewItem.bad {
-  border-left: 6px solid var(--bad);
+  border-color: var(--bad);
+  background: #fff5f4;
 }
 
 .reviewItemHead {
@@ -1046,7 +1048,7 @@ kbd {
 
 .fateCard.black .fateVerse {
   background: rgba(255, 255, 255, 0.08);
-  border-left-color: #ff6b6b;
+  border-color: rgba(255, 107, 107, 0.55);
   color: #ffe8e8;
 }
 
@@ -1057,7 +1059,7 @@ kbd {
   font-size: 13.5px;
   font-weight: 800;
   margin-bottom: 8px;
-  background: linear-gradient(90deg, #f5b726, #e67e22);
+  background: linear-gradient(90deg, #b55400, #8c3d00);
   color: #fff;
 }
 
