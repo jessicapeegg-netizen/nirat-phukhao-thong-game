@@ -297,7 +297,7 @@
     showSimpleModal(`โฉนดหมายเลข ${d.id}`, `โฉนด ${d.name}`, body);
   }
 
-  function showSimpleModal(tag, title, htmlBody, theme = "") {
+  function showSimpleModal(tag, title, htmlBody, theme = "", onClose = null) {
     const card = document.getElementById("actionModalCard");
     card.className = `bModal ${theme}`;
     document.getElementById("actionTag").textContent = tag;
@@ -310,6 +310,7 @@
     ok.textContent = "ตกลง";
     ok.onclick = () => {
       document.getElementById("actionModal").style.display = "none";
+      if (onClose) onClose();
     };
     btns.appendChild(ok);
     document.getElementById("actionModal").style.display = "flex";
@@ -454,13 +455,9 @@
       if (selfLabel) selfLabel.textContent = label;
 
       const rollDisabled = busy || hasRolled || !canAct;
-      const showEnd = hasRolled && !busy && canAct ? "inline-flex" : "none";
       document.getElementById("rollBtn").disabled = rollDisabled;
-      document.getElementById("endTurnBtn").style.display = showEnd;
       const roll3d = document.getElementById("rollBtn3d");
-      const end3d = document.getElementById("endTurnBtn3d");
       if (roll3d) roll3d.disabled = rollDisabled;
-      if (end3d) end3d.style.display = showEnd;
     }
 
     // อัปเดตการ์ดผู้เล่นแยกตาม 4 มุมหน้าจอในโหมด 3D
@@ -615,8 +612,8 @@
       busy = false;
       checkBankruptcy(pIdx);
       renderBoardState();
-      if (!gameEnded && p.isBot) {
-        setTimeout(nextTurn, 750);
+      if (!gameEnded) {
+        setTimeout(nextTurn, p.isBot ? 750 : 650);
       }
     };
 
@@ -757,8 +754,9 @@
                     "โหมดเข้มข้น",
                     `ตอบไม่ถูกต้อง (${d.name})`,
                     `<p style="text-align:center;">เฉลยที่ถูกต้องคือ: <b>${ansText}</b><br>หมดสิทธิ์ซื้อที่ดินในตานี้</p>`,
+                    "",
+                    finishLanding,
                   );
-                  finishLanding();
                 } else {
                   openBuyChoiceModal(
                     d.buy,
@@ -891,8 +889,13 @@
                 addLog(`❌ <b>${p.name}</b> ตอบผิดที่ ${d.name} (เฉลย: ${ansText})`);
                 window.GameAudio.playFx("bad");
                 if (qMode === "strict") {
-                  showSimpleModal("โหมดเข้มข้น", `ตอบไม่ถูกต้อง (${d.name})`, `<p style="text-align:center;">เฉลย: <b>${ansText}</b><br>ยังไม่สามารถสร้างบ้านในตานี้</p>`);
-                  finishLanding();
+                  showSimpleModal(
+                    "โหมดเข้มข้น",
+                    `ตอบไม่ถูกต้อง (${d.name})`,
+                    `<p style="text-align:center;">เฉลย: <b>${ansText}</b><br>ยังไม่สามารถสร้างบ้านในตานี้</p>`,
+                    "",
+                    finishLanding,
+                  );
                 } else {
                   openBuildChoice(d.houseBuy, `❌ ตอบผิด (เฉลย: <b>${ansText}</b>) • สร้างบ้านราคาปกติ <b>${fmt(d.houseBuy)}฿</b>`);
                 }
@@ -1306,11 +1309,8 @@
   };
 
   document.getElementById("rollBtn").onclick = () => rollDice();
-  document.getElementById("endTurnBtn").onclick = nextTurn;
   const rollBtn3d = document.getElementById("rollBtn3d");
-  const endTurnBtn3d = document.getElementById("endTurnBtn3d");
   if (rollBtn3d) rollBtn3d.onclick = () => rollDice();
-  if (endTurnBtn3d) endTurnBtn3d.onclick = nextTurn;
 
   document.querySelectorAll(".dmBtn").forEach((btn) => {
     btn.onclick = () => {
@@ -1386,6 +1386,9 @@
       busy = false;
       checkBankruptcy(pIdx);
       renderBoardState();
+      if (!gameEnded) {
+        setTimeout(nextTurn, 650);
+      }
     };
 
     if (pa.kind === "buy_deed") {
