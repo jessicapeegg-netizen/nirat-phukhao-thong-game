@@ -134,25 +134,25 @@ body {
 }
 
 .bBtnPrimary {
-  background: linear-gradient(180deg, #ffbe44, #d97c10);
+  background: linear-gradient(180deg, #a84f00, #7d3800);
   color: #fff;
-  box-shadow: 0 4px 12px rgba(217, 124, 16, 0.35);
+  box-shadow: 0 4px 12px rgba(125, 56, 0, 0.35);
 }
 
 .bBtnPrimary:disabled {
-  background: #bcae98;
-  color: #6b5e4c;
+  background: #d5c7b2;
+  color: #4a3828;
   box-shadow: none;
   cursor: not-allowed;
 }
 
 .bBtnSecondary {
-  background: #228b5b;
+  background: #166d46;
   color: #fff;
 }
 
 .bBtnWarn {
-  background: #c93b2b;
+  background: #b02a1c;
   color: #fff;
 }
 
@@ -964,7 +964,7 @@ body {
   border-radius: 99px;
   font-size: 12.5px;
   font-weight: 800;
-  background: #f5b726;
+  background: #9e4700;
   color: #fff;
   margin-bottom: 8px;
 }
