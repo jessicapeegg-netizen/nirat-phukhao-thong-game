@@ -485,9 +485,8 @@ body {
 }
 
 .boardApp[data-view="top"] .token {
-  width: 24px;
-  height: 24px;
-  font-size: 12px;
+  width: 30px;
+  height: 30px;
   border-width: 2.5px;
 }
 
@@ -636,17 +635,55 @@ body {
 }
 
 .token {
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-  border: 2px solid #fff;
+  position: relative;
+  width: 28px;
+  height: 32px;
+  border-radius: 50% 50% 50% 4px;
+  transform: rotate(-45deg);
+  background: radial-gradient(circle at 32% 28%, rgba(255, 255, 255, 0.45), transparent 52%), var(--pawn-color, #d94e2a);
+  border: 2.5px solid #fffdf5;
   color: #fff;
-  font-size: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.45);
+  transition: transform 0.2s ease;
+}
+
+.pawnEmoji {
+  transform: rotate(45deg);
+  font-size: 13.5px;
+  line-height: 1;
+  filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.4));
+}
+
+.pawnNum {
+  position: absolute;
+  top: -5px;
+  right: -5px;
+  transform: rotate(45deg);
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  background: #3b1e06;
+  color: #ffd45c;
+  border: 1.5px solid #fff;
+  font-size: 8.5px;
   font-weight: 800;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.45);
+}
+
+.token.activePawn {
+  border-color: #ffd45c;
+  z-index: 6;
+  animation: pawnHop 0.9s ease-in-out infinite;
+}
+
+@keyframes pawnHop {
+  0%, 100% { transform: rotate(-45deg) translate(0, 0) scale(1.08); }
+  50% { transform: rotate(-45deg) translate(3px, -3px) scale(1.16); }
 }
 
 /* กลางกระดาน (ช่อง 2..8 x 2..8) */
@@ -1444,10 +1481,19 @@ body {
   }
   .token,
   .boardApp[data-view="top"] .token {
-    width: 15px;
-    height: 15px;
-    font-size: 8.5px;
+    width: 19px;
+    height: 19px;
     border-width: 1.5px;
+  }
+  .pawnEmoji {
+    font-size: 10px;
+  }
+  .pawnNum {
+    width: 11px;
+    height: 11px;
+    font-size: 7px;
+    top: -4px;
+    right: -4px;
   }
   .boardCenter {
     padding: 8px 6px;

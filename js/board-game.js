@@ -366,10 +366,12 @@
       const box = document.getElementById(`tokens-${p.pos}`);
       if (box) {
         const tok = document.createElement("span");
-        tok.className = "token";
-        tok.style.background = p.color;
-        tok.textContent = idx + 1;
-        tok.title = p.name;
+        const isCurrent = idx === turnIdx && !gameEnded;
+        const emoji = CHAR_EMOJI[p.character] || "🧭";
+        tok.className = `token pawnPiece${isCurrent ? " activePawn" : ""}`;
+        tok.style.setProperty("--pawn-color", p.color);
+        tok.innerHTML = `<span class="pawnEmoji">${emoji}</span><span class="pawnNum">${idx + 1}</span>`;
+        tok.title = `${p.name} (ผู้เล่น ${idx + 1})`;
         box.appendChild(tok);
       }
     });
