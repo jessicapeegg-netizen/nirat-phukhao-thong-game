@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/admin.css?v=20261225-35" />
+  <link rel="stylesheet" href="css/admin.css?v=20261225-36" />
 </head>
 <body>
   <div class="adminWrap">
@@ -70,6 +70,21 @@
               <input type="checkbox" id="cfg_ALLOW_GAME_OVER_ON_WRONG_ANSWER" />
               <span>ตอบคำถามผิดจนหัวใจเหลือ 0 แล้วจบเกมทันที</span>
             </label>
+            <label class="checkField">
+              <input type="checkbox" id="cfg_BOAT_EXAM_MODE" />
+              <span>📝 เปิดโหมดสอบจริง (ซ่อนเฉลยทันที • สุ่มลำดับข้อ • จับเวลาจำกัด)</span>
+            </label>
+            <label>เวลาจำกัดในโหมดสอบจริง (นาที)
+              <input type="number" id="cfg_BOAT_EXAM_TIME_MIN" min="3" max="60" />
+            </label>
+            <label class="checkField">
+              <input type="checkbox" id="cfg_BOAT_ENABLE_COMBO" />
+              <span>🔥 เปิดระบบคอมโบและโบนัสความเร็วเรือ</span>
+            </label>
+            <label class="checkField">
+              <input type="checkbox" id="cfg_BOAT_ENABLE_BOSS" />
+              <span>⚔️ เปิดด่านบอส/มินิเกมคั่นกลาง (หลังด่าน 13 และ 25)</span>
+            </label>
           </div>
         </section>
 
@@ -117,10 +132,23 @@
           </div>
         </div>
       </form>
+
+      <!-- หมวด 4: วิเคราะห์จุดอ่อนรายด่านจาก Google Sheets -->
+      <section class="adminCard analyticsCard">
+        <div class="analyticsHead">
+          <div>
+            <h2>📊 4. วิเคราะห์จุดอ่อนรายด่าน (โหมดล่องเรือ 26 สถานที่)</h2>
+            <p class="aSub" id="analyticsSummary">สถิติด่านที่นักเรียนตอบผิดมากที่สุดจาก Google Sheets เพื่อช่วยวางแผนสอนซ่อมเสริม</p>
+          </div>
+          <button type="button" id="refreshAnalyticsBtn" class="aBtn aBtnGhost">🔄 โหลดสถิติใหม่</button>
+        </div>
+        <div id="analyticsChart" class="analyticsChart">กำลังรอโหลดข้อมูลสถิติ...</div>
+      </section>
     </main>
   </div>
 
-  <script src="js/config.js?v=20261225-35"></script>
-  <script src="js/admin.js?v=20261225-35"></script>
+  <script src="js/config.js?v=20261225-36"></script>
+  <script src="js/stages.js?v=20261225-36"></script>
+  <script src="js/admin.js?v=20261225-36"></script>
 </body>
 </html>

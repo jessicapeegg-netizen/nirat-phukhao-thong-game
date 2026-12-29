@@ -23,6 +23,10 @@ window.GAME_CONFIG = {
   JUMP_VELOCITY: -14.2,
   GRAVITY: 0.65,
   ALLOW_GAME_OVER_ON_WRONG_ANSWER: false,
+  BOAT_EXAM_MODE: false,       // true = โหมดสอบจริง (ซ่อนเฉลยทันที, จับเวลาจำกัด, สุ่มลำดับคำถาม)
+  BOAT_EXAM_TIME_MIN: 15,      // เวลาจำกัดในโหมดสอบจริง (นาที)
+  BOAT_ENABLE_COMBO: true,     // เปิดระบบคอมโบ + โบนัสความเร็ว
+  BOAT_ENABLE_BOSS: true,      // เปิดด่านบอส/มินิเกมคั่นกลาง 2 ด่าน
 
   // ตั้งค่าโหมดที่ 2: บอร์ดเกมเศรษฐีนิราศภูเขาทอง
   BOARD_START_MONEY: 10000,

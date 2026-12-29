@@ -224,3 +224,79 @@ select:focus {
     grid-template-columns: 1fr;
   }
 }
+
+
+/* กราฟวิเคราะห์จุดอ่อนรายด่าน */
+.analyticsCard {
+  margin-top: 16px;
+}
+
+.analyticsHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.analyticsChart {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 14px;
+  color: #3b220d;
+}
+
+.analyticsEmpty {
+  padding: 14px;
+  background: #f0fdf4;
+  border: 1.5px solid #86efac;
+  border-radius: 10px;
+  color: #166534;
+  font-weight: 700;
+}
+
+.barRow {
+  display: grid;
+  grid-template-columns: minmax(150px, 230px) 1fr 84px;
+  align-items: center;
+  gap: 10px;
+}
+
+.barLabel {
+  font-size: 13.5px;
+  color: #2c1a0e;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.barTrack {
+  height: 16px;
+  background: #f3e8d2;
+  border-radius: 99px;
+  overflow: hidden;
+}
+
+.barFill {
+  height: 100%;
+  background: linear-gradient(90deg, #dc2626, #ea580c);
+  border-radius: 99px;
+}
+
+.barVal {
+  font-size: 13px;
+  font-weight: 800;
+  color: #991b1b;
+  text-align: right;
+}
+
+@media (max-width: 640px) {
+  .barRow {
+    grid-template-columns: 1fr 72px;
+  }
+  .barLabel {
+    grid-column: 1 / -1;
+  }
+}

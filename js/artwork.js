@@ -260,8 +260,14 @@ window.GameArt = (() => {
     return themeCache[theme];
   }
 
-  // วาดเรือไทยพร้อมตัวละครสุนทรภู่ (พระภิกษุ) ลงบน Canvas
-  function drawPlayerBoat(ctx, px, py, dir, timeMs, hitCool) {
+  // วาดเรือไทยพร้อมตัวละครสุนทรภู่ (รองรับ 3 สกิน: maad, sampan, hong + โล่ดอกบัว + ออร่าพายทอง/คอมโบ)
+  function drawPlayerBoat(ctx, px, py, dir, timeMs, hitCool, opts) {
+    const o = opts || {};
+    const skin = o.skin || "maad";
+    const hasShield = !!o.hasShield;
+    const boostGlow = !!o.boostGlow;
+    const comboLevel = o.comboLevel || 0;
+
     ctx.save();
     ctx.translate(px, py);
     if (hitCool > 0 && Math.floor(hitCool / 5) % 2 === 0) {
@@ -272,18 +278,30 @@ window.GameArt = (() => {
     const bob = Math.sin(timeMs / 260) * 3;
     ctx.translate(0, bob);
 
-    // ไม้พายด้านหลัง
-    const paddleAngle = Math.sin(timeMs / 200) * 0.28;
+    // แสงออร่าเมื่อได้คอมโบสูงหรือเปิดพายทอง
+    if (boostGlow || comboLevel >= 2) {
+      const pulse = 0.22 + Math.sin(timeMs / 150) * 0.08;
+      const grad = ctx.createRadialGradient(0, -34, 14, 0, -34, 108);
+      grad.addColorStop(0, boostGlow ? `rgba(255, 224, 92, ${pulse + 0.25})` : `rgba(255, 184, 48, ${pulse + 0.14})`);
+      grad.addColorStop(1, "rgba(255, 200, 60, 0)");
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.arc(0, -34, 108, 0, Math.PI * 2);
+      ctx.fill();
+    }
+
+    // ไม้พายด้านหลัง (สีทองเมื่อเปิดพายทอง)
+    const paddleAngle = Math.sin(timeMs / (boostGlow ? 110 : 200)) * 0.32;
     ctx.save();
     ctx.translate(-34, -14);
     ctx.rotate(paddleAngle);
-    ctx.strokeStyle = "#5c3317";
+    ctx.strokeStyle = boostGlow ? "#d98218" : "#5c3317";
     ctx.lineWidth = 6;
     ctx.beginPath();
     ctx.moveTo(0, -24);
     ctx.lineTo(-10, 44);
     ctx.stroke();
-    ctx.fillStyle = "#8b4d1e";
+    ctx.fillStyle = boostGlow ? "#ffd43b" : "#8b4d1e";
     ctx.beginPath();
     ctx.ellipse(-12, 48, 8, 16, 0.2, 0, Math.PI * 2);
     ctx.fill();
@@ -339,9 +357,13 @@ window.GameArt = (() => {
     ctx.fill();
     ctx.stroke();
 
-    // ตัวเรือมาด/เรือแจวไม้ไทย
-    ctx.fillStyle = "#8c4a1d";
-    ctx.strokeStyle = "#472108";
+    // ตัวเรือตามสกินที่เลือก (maad = เรือมาดไม้, sampan = สำปั้นชาดทอง, hong = สุพรรณหงส์ทอง)
+    const hullFill = skin === "hong" ? "#e09f1f" : skin === "sampan" ? "#9b1c1c" : "#8c4a1d";
+    const hullStroke = skin === "hong" ? "#6b3f07" : skin === "sampan" ? "#450a0a" : "#472108";
+    const trimColor = skin === "hong" ? "#fff3a6" : "#ffd15c";
+
+    ctx.fillStyle = hullFill;
+    ctx.strokeStyle = hullStroke;
     ctx.lineWidth = 4;
     ctx.beginPath();
     ctx.moveTo(-98, -22);
@@ -355,8 +377,37 @@ window.GameArt = (() => {
     ctx.fill();
     ctx.stroke();
 
+    // หัวเรือสุพรรณหงส์ (เฉพาะสกิน hong)
+    if (skin === "hong") {
+      ctx.fillStyle = "#ffd43b";
+      ctx.strokeStyle = "#7a4508";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(96, -18);
+      ctx.quadraticCurveTo(118, -56, 108, -74);
+      ctx.quadraticCurveTo(126, -78, 128, -64);
+      ctx.quadraticCurveTo(122, -46, 112, -26);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      // พู่ห้อยหัวเรือหงส์
+      ctx.fillStyle = "#e11d48";
+      ctx.beginPath();
+      ctx.arc(125, -52, 5, 0, Math.PI * 2);
+      ctx.fill();
+    } else if (skin === "sampan") {
+      // ประทุนหลังคาเรือสำปั้น
+      ctx.fillStyle = "#fde68a";
+      ctx.strokeStyle = "#7a451b";
+      ctx.lineWidth = 2.5;
+      ctx.beginPath();
+      ctx.arc(-44, -22, 26, Math.PI, 0);
+      ctx.fill();
+      ctx.stroke();
+    }
+
     // ขอบเรือสีทอง
-    ctx.strokeStyle = "#ffd15c";
+    ctx.strokeStyle = trimColor;
     ctx.lineWidth = 3.5;
     ctx.beginPath();
     ctx.moveTo(-88, -14);
@@ -373,9 +424,20 @@ window.GameArt = (() => {
     ctx.arc(100, -11, 4, 0, Math.PI * 2);
     ctx.fill();
 
+    // โล่ดอกบัวเรืองแสง (เมื่อเก็บไอเทมโล่ดอกบัว)
+    if (hasShield) {
+      ctx.strokeStyle = "rgba(255, 126, 185, 0.92)";
+      ctx.lineWidth = 4;
+      ctx.setLineDash([10, 6]);
+      ctx.beginPath();
+      ctx.ellipse(2, -38, 92, 74, 0, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.setLineDash([]);
+    }
+
     // ฟองคลื่นใต้ท้องเรือ
-    ctx.strokeStyle = "rgba(255,255,255,0.75)";
-    ctx.lineWidth = 3;
+    ctx.strokeStyle = boostGlow ? "rgba(255,240,150,0.92)" : "rgba(255,255,255,0.75)";
+    ctx.lineWidth = boostGlow ? 4.5 : 3;
     ctx.beginPath();
     ctx.moveTo(-78, 30);
     ctx.quadraticCurveTo(-20, 36, 40, 30);
@@ -385,8 +447,9 @@ window.GameArt = (() => {
     ctx.restore();
   }
 
-  // วาดอุปสรรค 3 แบบ (หิน, กอผักตบชวา/หญ้า, ขอนไม้)
-  function drawObstacle(ctx, x, y, type) {
+  // วาดอุปสรรค 5 แบบ (หิน, กอผักตบชวา/หญ้า, ขอนไม้, จระเข้, คลื่นเรือสำเภา)
+  function drawObstacle(ctx, x, y, type, timeMs) {
+    const t = timeMs || 0;
     ctx.save();
     ctx.translate(x, y);
     if (type === "rock") {
@@ -421,6 +484,57 @@ window.GameArt = (() => {
       ctx.beginPath();
       ctx.ellipse(0, 26, 40, 9, 0, 0, Math.PI * 2);
       ctx.fill();
+    } else if (type === "croc") {
+      // จระเข้โผล่เหนือน้ำ
+      const bob = Math.sin(t / 280) * 3;
+      ctx.translate(0, bob);
+      ctx.fillStyle = "#2f6e3a";
+      ctx.strokeStyle = "#14381b";
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.ellipse(0, 12, 48, 15, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+      // เกล็ดหลัง
+      ctx.fillStyle = "#1f4d27";
+      for (let i = -24; i <= 18; i += 14) {
+        ctx.beginPath();
+        ctx.arc(i, 2, 6, Math.PI, 0);
+        ctx.fill();
+      }
+      // ตาจระเข้
+      ctx.fillStyle = "#ffe066";
+      ctx.beginPath();
+      ctx.arc(-28, -2, 6, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = "#111";
+      ctx.beginPath();
+      ctx.arc(-30, -2, 2.5, 0, Math.PI * 2);
+      ctx.fill();
+      // ฟันขาว
+      ctx.fillStyle = "#fff";
+      ctx.fillRect(-44, 12, 5, 6);
+      ctx.fillRect(-35, 13, 5, 5);
+    } else if (type === "wave") {
+      // คลื่นเรือสำเภาซัดสูง
+      const sway = Math.sin(t / 220) * 4;
+      ctx.translate(0, sway);
+      ctx.fillStyle = "#0ea5e9";
+      ctx.strokeStyle = "#0369a1";
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.moveTo(-44, 24);
+      ctx.quadraticCurveTo(-22, -32, 10, -22);
+      ctx.quadraticCurveTo(28, -14, 14, 0);
+      ctx.quadraticCurveTo(36, 4, 46, 24);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      ctx.strokeStyle = "#e0f2fe";
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(-2, -10, 16, Math.PI * 1.1, Math.PI * 1.9);
+      ctx.stroke();
     } else {
       ctx.fillStyle = "#8a4f25";
       ctx.strokeStyle = "#4a260f";
@@ -437,11 +551,38 @@ window.GameArt = (() => {
     ctx.restore();
   }
 
+  // วาดไอเทมพิเศษในแม่น้ำ (paddle = พายทองเร่งความเร็ว, shield = โล่ดอกบัวกันชน 1 ครั้ง)
+  function drawPowerItem(ctx, x, y, kind, timeMs) {
+    const pulse = 1 + Math.sin((timeMs || 0) / 220) * 0.08;
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(pulse, pulse);
+    const isPaddle = kind === "paddle";
+    ctx.fillStyle = isPaddle ? "#fef08a" : "#fce7f3";
+    ctx.strokeStyle = isPaddle ? "#b45309" : "#be185d";
+    ctx.lineWidth = 3.5;
+    ctx.beginPath();
+    ctx.arc(0, 0, 24, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.font = 'bold 22px "Noto Sans Thai", Tahoma, sans-serif';
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(isPaddle ? "⚡" : "🛡️", 0, 1);
+
+    ctx.font = 'bold 11px "Noto Sans Thai", Tahoma, sans-serif';
+    ctx.fillStyle = isPaddle ? "#78350f" : "#831843";
+    ctx.fillText(isPaddle ? "พายทอง" : "โล่ดอกบัว", 0, 35);
+    ctx.restore();
+  }
+
   return {
     lotusDataUri,
     lotusImg,
     getLandmarkDataUri,
     drawPlayerBoat,
     drawObstacle,
+    drawPowerItem,
   };
 })();

@@ -1489,3 +1489,381 @@ kbd {
     padding: 0 !important;
   }
 }
+
+
+/* =========================
+   อัปเกรดโหมด 1: คอมโบ, บัฟ, ตัวจับเวลา, สกินเรือ, คลังศัพท์, บอส, สมุดเดินทาง, เหรียญตรา
+   ========================= */
+.statusTimer {
+  min-width: 78px;
+}
+
+.comboPill,
+.buffPill,
+.examPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 11px;
+  border-radius: 99px;
+  font-size: 13px;
+  font-weight: 800;
+  white-space: nowrap;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.16);
+}
+
+.comboPill {
+  background: linear-gradient(180deg, #ff9f1c, #d95d00);
+  color: #ffffff;
+  border: 2px solid #fff3c4;
+}
+
+.buffPill {
+  background: #fffbeb;
+  color: #78350f;
+  border: 2px solid #d97706;
+}
+
+.examPill {
+  background: #b91c1c;
+  color: #ffffff;
+  border: 2px solid #fecaca;
+}
+
+/* เลือกสกินเรือในหน้าเริ่มเกม */
+.skinPickerWrap {
+  text-align: left;
+  background: #fff8e7;
+  border: 2px solid #e2c598;
+  border-radius: 14px;
+  padding: 10px 12px;
+}
+
+.skinPickerTitle {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: #5a3210;
+  margin-bottom: 8px;
+}
+
+.boatSkinGrid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+
+.skinBtn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: 8px 6px;
+  border-radius: 11px;
+  border: 2px solid #d7b98c;
+  background: #ffffff;
+  color: #2c1a0e;
+  font-family: var(--font);
+  cursor: pointer;
+  transition: transform 0.12s, border-color 0.15s, background 0.15s;
+}
+
+.skinBtn.active {
+  border-color: #b45309;
+  background: #fef3c7;
+  transform: translateY(-1px);
+}
+
+.skinBtn.locked {
+  opacity: 0.62;
+  background: #f5f0e6;
+}
+
+.skinBtnIcon {
+  font-size: 22px;
+  line-height: 1.1;
+}
+
+.skinBtnName {
+  font-size: 12.5px;
+  font-weight: 800;
+  text-align: center;
+}
+
+.skinBtnSub {
+  font-size: 12px;
+  color: #7c5634;
+  text-align: center;
+}
+
+.examStartNotice {
+  background: #fef2f2;
+  border: 2px solid #dc2626;
+  color: #7f1d1d;
+  border-radius: 12px;
+  padding: 9px 12px;
+  font-size: 13.5px;
+  font-weight: 700;
+  line-height: 1.5;
+  text-align: left;
+}
+
+/* กล่องคลังคำศัพท์และวรรณศิลป์หลังตอบคำถาม */
+.vocabBox {
+  margin-top: 9px;
+  padding: 9px 12px;
+  background: #fffdf5;
+  border: 1.5px solid #d9b882;
+  border-radius: 10px;
+  color: #2c1a0e;
+  font-size: 13.5px;
+  line-height: 1.55;
+  text-align: left;
+}
+
+.vocabBoxTitle {
+  font-weight: 800;
+  color: #7c3f00;
+  margin-bottom: 4px;
+}
+
+.vocabTags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 5px 0 6px;
+}
+
+.vocabChip {
+  background: #fef3c7;
+  border: 1px solid #d97706;
+  border-radius: 8px;
+  padding: 3px 8px;
+  font-size: 12.5px;
+  color: #451a03;
+}
+
+.artistryLine {
+  font-size: 13px;
+  color: #3f2b16;
+  border-top: 1px dashed #e2c598;
+  padding-top: 5px;
+}
+
+/* หน้าต่างด่านบอส / มินิเกมคั่นกลาง */
+.bossCard {
+  width: min(580px, 94vw);
+  text-align: left;
+  border: 4px solid #b45309;
+  background: linear-gradient(180deg, #fffdf4, #fef3c7);
+}
+
+.bossBadge {
+  display: inline-block;
+  background: #9a3412;
+  color: #ffffff;
+  font-size: 12.5px;
+  font-weight: 800;
+  padding: 4px 12px;
+  border-radius: 99px;
+  margin-bottom: 8px;
+}
+
+.bossSub {
+  font-size: 14px;
+  color: #5c3a1a;
+  margin: 4px 0 10px;
+}
+
+.bossProgress {
+  font-size: 13px;
+  font-weight: 800;
+  color: #7c3f00;
+  margin-bottom: 8px;
+}
+
+.bossPrompt {
+  background: #ffffff;
+  border: 2px solid #d97706;
+  border-radius: 14px;
+  padding: 14px 16px;
+  font-size: clamp(15px, 2vw, 18px);
+  font-weight: 800;
+  color: #111827;
+  line-height: 1.6;
+  margin-bottom: 12px;
+}
+
+.bossChoices {
+  display: grid;
+  gap: 8px;
+}
+
+/* หน้าต่างสมุดภาพบันทึกการเดินทาง (Travel Journal / Passport) */
+.journalCard {
+  width: min(860px, 95vw);
+  max-height: 88dvh;
+  display: flex;
+  flex-direction: column;
+  text-align: left;
+}
+
+.journalHead {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+
+.journalSub {
+  font-size: 13.5px;
+  color: #6b4322;
+  margin-top: 2px;
+}
+
+.journalDetail {
+  background: #fffbeb;
+  border: 2px solid #d97706;
+  border-radius: 14px;
+  padding: 12px 14px;
+  margin-bottom: 12px;
+}
+
+.journalDetailTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.journalGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+  gap: 10px;
+  overflow-y: auto;
+  padding-right: 4px;
+}
+
+.passportStamp {
+  background: #ffffff;
+  border: 2px solid #d7b98c;
+  border-radius: 12px;
+  padding: 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 5px;
+  cursor: pointer;
+  text-align: center;
+  transition: transform 0.12s, border-color 0.15s;
+}
+
+.passportStamp:hover {
+  transform: translateY(-2px);
+  border-color: #b45309;
+}
+
+.passportStamp.gold {
+  border-color: #d97706;
+  background: #fffbeb;
+}
+
+.passportStamp.locked {
+  opacity: 0.58;
+  cursor: default;
+  background: #f5f0e6;
+}
+
+.passportStamp img {
+  width: 72px;
+  height: 72px;
+  object-fit: cover;
+  border-radius: 10px;
+  border: 2px solid #e2c598;
+}
+
+.passportStamp.locked img {
+  filter: grayscale(1) blur(1px);
+}
+
+.stampNum {
+  font-size: 12px;
+  font-weight: 800;
+  color: #7c3f00;
+}
+
+.stampName {
+  font-size: 13px;
+  font-weight: 800;
+  color: #2c1a0e;
+  line-height: 1.25;
+}
+
+.stampMark {
+  font-size: 12px;
+  font-weight: 800;
+  padding: 2px 8px;
+  border-radius: 99px;
+}
+
+.stampMark.gold {
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #d97706;
+}
+
+.stampMark.done {
+  background: #e5e7eb;
+  color: #374151;
+}
+
+.stampMark.locked {
+  background: #f3f4f6;
+  color: #6b7280;
+}
+
+/* แถบเหรียญตราภารกิจหน้าจบเกม */
+.earnedBadgesBox {
+  margin: 12px 0;
+  padding: 10px 14px;
+  background: #fffbeb;
+  border: 2px solid #d97706;
+  border-radius: 14px;
+  text-align: left;
+}
+
+.earnedBadgesTitle {
+  font-size: 14px;
+  font-weight: 800;
+  color: #78350f;
+  margin-bottom: 8px;
+}
+
+.earnedBadgesGrid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.badgeChip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  background: #ffffff;
+  border: 2px solid #d97706;
+  border-radius: 99px;
+  padding: 5px 12px;
+  font-size: 13px;
+  font-weight: 800;
+  color: #451a03;
+}
+
+@media (max-width: 680px) {
+  .boatSkinGrid {
+    grid-template-columns: 1fr;
+  }
+  .journalGrid {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}

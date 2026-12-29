@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=20261225-22" />
+  <link rel="stylesheet" href="css/style.css?v=20261225-36" />
 </head>
 <body>
   <div id="game">
@@ -28,12 +28,20 @@
         <span>❤️ ชีวิต</span>
         <strong class="big" id="lifeText">❤️❤️❤️❤️❤️</strong>
       </div>
+      <div class="status statusTimer">
+        <span id="timerLabel">⏱️ เวลา</span>
+        <strong class="big" id="timerText">00:00</strong>
+      </div>
+      <div class="comboPill" id="comboPill" style="display:none;">🔥 x0</div>
+      <div class="buffPill" id="buffPill" style="display:none;"></div>
+      <div class="examPill" id="examPill" style="display:none;">📝 โหมดสอบจริง</div>
       <div class="title">
         <div class="main" id="titleMain">นิราศภูเขาทอง</div>
         <div class="sub" id="titleSub">ล่องเรือผจญภัยตามรอยสุนทรภู่</div>
       </div>
       <div class="soundBox">
         <a class="soundBtn homeLink" href="index.html">🏠 หน้าหลัก</a>
+        <button class="soundBtn" id="journalBtn" type="button">📔 สมุดเดินทาง</button>
         <button class="soundBtn" id="helpBtn" type="button">📖 คู่มือ</button>
         <button class="soundBtn" id="musicBtn" type="button">🎵 เพลง ON</button>
         <button class="soundBtn" id="fxBtn" type="button">🔊 เอฟเฟกต์ ON</button>
@@ -132,6 +140,11 @@
               <input id="studentNo" type="text" placeholder="เช่น 12" inputmode="numeric" required />
             </label>
           </div>
+          <div class="skinPickerWrap">
+            <div class="skinPickerTitle">🚤 เลือกรูปแบบเรือคู่ใจ</div>
+            <div id="boatSkinPicker" class="boatSkinGrid"></div>
+          </div>
+          <div id="examStartNotice" class="examStartNotice" style="display:none;"></div>
           <button id="startBtn" type="submit">เริ่มล่องเรือผจญภัย</button>
           <div class="startSubActions">
             <button id="startHelpBtn" type="button" class="btnHelpStart">📖 คู่มือการเล่น</button>
@@ -165,6 +178,7 @@
           🪷 พบพระธาตุในดอกบัว ณ เจดีย์ภูเขาทอง! สำเร็จภารกิจตามรอยสุนทรภู่ครบทุกด่าน 🎉
         </div>
         <div id="certificateBox" class="certificate"></div>
+        <div id="earnedBadgesBox" class="earnedBadgesBox" style="display:none;"></div>
         <div id="sheetStatus" class="sheetStatus"></div>
         <div class="endActions">
           <button id="retrySheetBtn" type="button" class="btnWarn" style="display:none;">ส่งคะแนนลง Google Sheet อีกครั้ง</button>
@@ -188,6 +202,35 @@
       </div>
     </div>
 
+    <!-- หน้าต่างด่านบอส / มินิเกมคั่นกลาง -->
+    <div class="overlay helpOverlay" id="bossModal" role="dialog" aria-modal="true" aria-labelledby="bossTitle">
+      <div class="card bossCard">
+        <div class="bossBadge" id="bossBadge">⚔️ ด่านพิเศษวรรณคดี</div>
+        <h2 id="bossTitle"></h2>
+        <p id="bossSub" class="bossSub"></p>
+        <div id="bossProgress" class="bossProgress"></div>
+        <div id="bossPrompt" class="bossPrompt"></div>
+        <div id="bossChoices" class="bossChoices"></div>
+        <div id="bossFeedback" class="answerFeedback"></div>
+        <button id="bossNextBtn" type="button" class="btnPrimary" style="display:none;width:100%;margin-top:12px;">ข้อถัดไป ➜</button>
+      </div>
+    </div>
+
+    <!-- หน้าต่างสมุดภาพบันทึกการเดินทาง (Travel Journal / Passport 26 สถานที่) -->
+    <div class="overlay helpOverlay" id="journalModal" role="dialog" aria-modal="true" aria-labelledby="journalTitle">
+      <div class="card journalCard">
+        <div class="journalHead">
+          <div>
+            <h2 id="journalTitle">📔 สมุดภาพบันทึกการเดินทาง (26 สถานที่)</h2>
+            <div id="journalSub" class="journalSub">สะสมตราประทับสีทองเมื่อตอบคำถามแต่ละสถานที่ถูกต้อง</div>
+          </div>
+          <button id="closeJournalBtn" type="button" class="btnGhost">✕ ปิด</button>
+        </div>
+        <div id="journalDetail" class="journalDetail" style="display:none;"></div>
+        <div id="journalGrid" class="journalGrid"></div>
+      </div>
+    </div>
+
     <!-- หน้าต่างแจ้งเตือนเมื่อถึงด่านสุดท้ายแต่ยังมีด่านก่อนหน้าที่ยังไม่ตอบ -->
     <div class="overlay helpOverlay" id="missedStageModal" role="dialog" aria-modal="true">
       <div class="card" style="width:min(480px,92vw);">
@@ -201,14 +244,15 @@
     </div>
   </div>
 
-  <script src="js/config.js?v=20261225-30"></script>
-  <script src="js/cards-data.js?v=20261225-12"></script>
-  <script src="js/stages.js?v=20261225-21"></script>
-  <script src="js/artwork.js?v=20261225-12"></script>
-  <script src="js/audio.js?v=20261225-12"></script>
-  <script src="js/speech.js?v=20261225-12"></script>
-  <script src="js/sheets.js?v=20261225-12"></script>
-  <script src="js/certificate.js?v=20261225-12"></script>
-  <script src="js/game.js?v=20261225-19"></script>
+  <script src="js/config.js?v=20261225-36"></script>
+  <script src="js/cards-data.js?v=20261225-36"></script>
+  <script src="js/stages.js?v=20261225-36"></script>
+  <script src="js/boat-extras.js?v=20261225-36"></script>
+  <script src="js/artwork.js?v=20261225-36"></script>
+  <script src="js/audio.js?v=20261225-36"></script>
+  <script src="js/speech.js?v=20261225-36"></script>
+  <script src="js/sheets.js?v=20261225-36"></script>
+  <script src="js/certificate.js?v=20261225-36"></script>
+  <script src="js/game.js?v=20261225-36"></script>
 </body>
 </html>

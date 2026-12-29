@@ -26,6 +26,8 @@ const HEADERS = [
   "ดอกบัวที่เก็บได้",
   "ชีวิตคงเหลือ",
   "สถานะจบเกม",
+  "เวลาที่ใช้ (วินาที)",
+  "ด่านที่ตอบผิด",
 ];
 
 function getOrCreateSheet() {
@@ -41,6 +43,17 @@ function getOrCreateSheet() {
       .setFontColor("#fff4cc")
       .setHorizontalAlignment("center");
     sheet.setFrozenRows(1);
+  } else if (sheet.getLastColumn() < HEADERS.length) {
+    // อัปเกรดหัวตารางเดิมให้รองรับคอลัมน์เวลาและด่านที่ตอบผิดโดยไม่กระทบข้อมูลเก่า
+    for (var c = sheet.getLastColumn() + 1; c <= HEADERS.length; c++) {
+      sheet
+        .getRange(1, c)
+        .setValue(HEADERS[c - 1])
+        .setFontWeight("bold")
+        .setBackground("#4d2a10")
+        .setFontColor("#fff4cc")
+        .setHorizontalAlignment("center");
+    }
   }
   return sheet;
 }
@@ -98,13 +111,43 @@ function doGet(e) {
     }
   }
 
+  if (action === "analytics") {
+    try {
+      const sheet = getOrCreateSheet();
+      const lastRow = sheet.getLastRow();
+      const stageWrongCounts = {};
+      let totalRuns = 0;
+      if (lastRow >= 2) {
+        const cols = Math.min(sheet.getLastColumn(), HEADERS.length);
+        const values = sheet.getRange(2, 1, lastRow - 1, cols).getDisplayValues();
+        for (let i = 0; i < values.length; i++) {
+          const r = values[i];
+          if (!r[1] || String(r[1]).indexOf("[บอร์ดเกม]") === 0) continue;
+          totalRuns++;
+          const wrongStr = String(r[15] || "").trim();
+          if (wrongStr) {
+            const parts = wrongStr.split(",");
+            for (let j = 0; j < parts.length; j++) {
+              const sid = String(parts[j] || "").trim();
+              if (sid) stageWrongCounts[sid] = (stageWrongCounts[sid] || 0) + 1;
+            }
+          }
+        }
+      }
+      return jsonOut({ ok: true, totalRuns: totalRuns, stageWrongCounts: stageWrongCounts });
+    } catch (err) {
+      return jsonOut({ ok: false, error: String(err) });
+    }
+  }
+
   if (action === "leaderboard") {
     try {
       const sheet = getOrCreateSheet();
       const lastRow = sheet.getLastRow();
       const rows = [];
       if (lastRow >= 2) {
-        const values = sheet.getRange(2, 1, lastRow - 1, HEADERS.length).getDisplayValues();
+        const cols = Math.min(sheet.getLastColumn(), HEADERS.length);
+        const values = sheet.getRange(2, 1, lastRow - 1, cols).getDisplayValues();
         for (let i = 0; i < values.length; i++) {
           const r = values[i];
           if (!r[1]) continue;
@@ -119,12 +162,17 @@ function doGet(e) {
             assessment: String(r[7] || ""),
             stagesCleared: Number(String(r[8] || "0").replace(/,/g, "")),
             totalStages: Number(String(r[9] || "26").replace(/,/g, "")),
+            elapsedSec: Number(String(r[14] || "0").replace(/,/g, "")) || 0,
             mode: String(r[1] || "").indexOf("[บอร์ดเกม]") === 0 ? "board" : "boat",
           });
         }
       }
       rows.sort(function (a, b) {
-        return b.score - a.score || b.pct - a.pct;
+        if (b.score !== a.score) return b.score - a.score;
+        if (b.pct !== a.pct) return b.pct - a.pct;
+        const ta = a.elapsedSec > 0 ? a.elapsedSec : 999999;
+        const tb = b.elapsedSec > 0 ? b.elapsedSec : 999999;
+        return ta - tb;
       });
       return jsonOut({ ok: true, rows: rows.slice(0, 100) });
     } catch (err) {
@@ -178,7 +226,12 @@ function doPost(e) {
 
     const sheet = getOrCreateSheet();
     const nowThai = Utilities.formatDate(new Date(), "Asia/Bangkok", "yyyy-MM-dd HH:mm:ss");
-    const statusText = data.reason === "completed" ? "ผ่านครบทุกด่าน" : "ชีวิตหมดก่อนจบ";
+    const statusText =
+      data.reason === "completed"
+        ? "ผ่านครบทุกด่าน"
+        : data.reason === "time_up"
+          ? "หมดเวลาสอบ"
+          : "จบก่อนครบทุกด่าน";
 
     sheet.appendRow([
       "'" + nowThai,
@@ -195,6 +248,8 @@ function doPost(e) {
       Number(data.totalLotusCollected || 0),
       Number(data.livesRemaining || 0),
       statusText,
+      Number(data.elapsedSec || 0),
+      "'" + String(data.wrongStages || ""),
     ]);
 
     return jsonOut({ ok: true, row: sheet.getLastRow() });

@@ -159,10 +159,16 @@
     }
 
     const medals = ["🥇", "🥈", "🥉"];
+    const fmtSec = (sec) => {
+      const s = Math.max(0, Math.floor(Number(sec || 0)));
+      if (!s) return "";
+      return `⏱️ ${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
+    };
     const rowsHtml = filtered
       .map((r, i) => {
         const cleanName = r.name.replace(/^\[บอร์ดเกม\]\s*/, "");
         const modeTag = r.mode === "board" ? "🎲 บอร์ดเกม" : "🚣 ล่องเรือ";
+        const timeTag = r.mode === "boat" && r.elapsedSec > 0 ? ` • ${fmtSec(r.elapsedSec)}` : "";
         const scoreStr =
           r.mode === "board"
             ? `${Number(r.score || 0).toLocaleString("th-TH")} ฿`
@@ -172,7 +178,7 @@
             <td><b>${medals[i] || `#${i + 1}`}</b></td>
             <td>
               <div class="lbNameCell">${escapeHtml(cleanName)}</div>
-              <div class="lbSubTag">${modeTag} • ${escapeHtml(r.assessment || "-")}</div>
+              <div class="lbSubTag">${modeTag} • ${escapeHtml(r.assessment || "-")}${timeTag}</div>
             </td>
             <td><span class="lbRoomBadge">${escapeHtml(r.room || "-")}</span></td>
             <td>${escapeHtml(r.no || "-")}</td>

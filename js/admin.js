@@ -12,6 +12,10 @@
     "SCORE_PER_STAGE",
     "LOTUS_FOR_EXTRA_LIFE",
     "ALLOW_GAME_OVER_ON_WRONG_ANSWER",
+    "BOAT_EXAM_MODE",
+    "BOAT_EXAM_TIME_MIN",
+    "BOAT_ENABLE_COMBO",
+    "BOAT_ENABLE_BOSS",
     "BOARD_QUIZ_MODE",
     "BOARD_QUIZ_BONUS",
     "BOARD_QUIZ_BUY_DISCOUNT",
@@ -64,7 +68,63 @@
     enteredPin = val;
     document.getElementById("pinGate").style.display = "none";
     document.getElementById("adminPanel").style.display = "block";
+    loadAnalytics();
   });
+
+  async function loadAnalytics() {
+    const chartEl = document.getElementById("analyticsChart");
+    const sumEl = document.getElementById("analyticsSummary");
+    if (!chartEl) return;
+    const url = (window.GAME_CONFIG.GOOGLE_SCRIPT_URL || "").trim();
+    if (!url) {
+      chartEl.textContent = "ยังไม่ได้ตั้งค่าลิงก์ Google Sheets";
+      return;
+    }
+    chartEl.textContent = "⏳ กำลังดึงสถิติจุดอ่อนรายด่านจาก Google Sheets...";
+    try {
+      const sep = url.includes("?") ? "&" : "?";
+      const res = await fetch(`${url}${sep}action=analytics&t=${Date.now()}`, { redirect: "follow" });
+      const data = await res.json();
+      if (!data.ok || !data.stageWrongCounts) {
+        chartEl.innerHTML =
+          "⚠️ กรุณาอัปเดตโค้ด <code>gas/Code.gs</code> ล่าสุดแล้วกด Deploy (New version) ใน Apps Script เพื่อเปิดใช้งานกราฟวิเคราะห์จุดอ่อนรายด่าน";
+        return;
+      }
+      const counts = data.stageWrongCounts || {};
+      const stages = window.GAME_STAGES || [];
+      const rows = stages
+        .map((s) => ({ id: s.id, name: s.name, wrong: Number(counts[String(s.id)] || 0) }))
+        .filter((x) => x.wrong > 0)
+        .sort((a, b) => b.wrong - a.wrong);
+
+      if (sumEl) {
+        sumEl.textContent = `วิเคราะห์จากการเล่นโหมดล่องเรือทั้งหมด ${data.totalRuns || 0} ครั้ง • พบ ${rows.length} ด่านที่มีนักเรียนตอบผิด`;
+      }
+      if (!rows.length) {
+        chartEl.innerHTML = `<div class="analyticsEmpty">🎉 ยังไม่มีข้อมูลด่านที่ตอบผิด (หรือยังไม่มีนักเรียนส่งผลในเวอร์ชันใหม่)</div>`;
+        return;
+      }
+      const maxWrong = Math.max(1, rows[0].wrong);
+      chartEl.innerHTML = rows
+        .slice(0, 12)
+        .map((r) => {
+          const wPct = Math.max(8, Math.round((r.wrong / maxWrong) * 100));
+          return `
+            <div class="barRow">
+              <div class="barLabel"><b>ด่าน ${r.id}</b> ${r.name}</div>
+              <div class="barTrack"><div class="barFill" style="width:${wPct}%"></div></div>
+              <div class="barVal">ผิด ${r.wrong} ครั้ง</div>
+            </div>
+          `;
+        })
+        .join("");
+    } catch (err) {
+      chartEl.textContent = `❌ โหลดสถิติไม่สำเร็จ (${err.message})`;
+    }
+  }
+
+  const refreshBtn = document.getElementById("refreshAnalyticsBtn");
+  if (refreshBtn) refreshBtn.onclick = loadAnalytics;
 
   document.getElementById("resetDefaultBtn").onclick = () => {
     populateForm({
@@ -76,6 +136,10 @@
       SCORE_PER_STAGE: 20,
       LOTUS_FOR_EXTRA_LIFE: 10,
       ALLOW_GAME_OVER_ON_WRONG_ANSWER: false,
+      BOAT_EXAM_MODE: false,
+      BOAT_EXAM_TIME_MIN: 15,
+      BOAT_ENABLE_COMBO: true,
+      BOAT_ENABLE_BOSS: true,
       BOARD_QUIZ_MODE: "hybrid",
       BOARD_QUIZ_BONUS: 500,
       BOARD_QUIZ_BUY_DISCOUNT: 30,

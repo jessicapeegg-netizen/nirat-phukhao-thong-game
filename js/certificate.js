@@ -51,9 +51,10 @@ window.GameCertificate = (() => {
       <div class="certSub">ขอมอบเกียรติบัตรฉบับนี้ให้แก่</div>
       <div class="certName">${escapeHtml(result.name || "นักเรียน")}</div>
       <div class="certMeta">ห้องเรียน <b>${escapeHtml(result.room || "-")}</b> &nbsp;|&nbsp; เลขที่ <b>${escapeHtml(result.no || "-")}</b></div>
-      <div class="certSub">ผ่านภารกิจเรียนรู้เส้นทางวรรณคดี จำนวน <b>${result.stagesCleared}/${result.totalStages}</b> ด่าน • ดอกบัว <b>${result.totalLotusCollected}</b> ดอก</div>
+      <div class="certSub">ผ่านภารกิจเรียนรู้เส้นทางวรรณคดี จำนวน <b>${result.stagesCleared}/${result.totalStages}</b> ด่าน • ดอกบัว <b>${result.totalLotusCollected}</b> ดอก${result.timeText ? ` • เวลา <b>${escapeHtml(result.timeText)}</b>` : ""}</div>
       <div class="certBadge">ผลประเมิน: ${escapeHtml(result.assessment)}</div>
       <div class="certScore">คะแนนรวม <b>${result.score}</b> / <b>${result.maxScore}</b> คะแนน (${result.pct}%)</div>
+      ${Array.isArray(result.badges) && result.badges.length ? `<div class="certDate" style="font-weight:700;color:#78350f;">🏅 ${escapeHtml(result.badges.slice(0, 4).join("  •  "))}</div>` : ""}
       ${dateLine ? `<div class="certDate">${escapeHtml(dateLine)}</div>` : ""}
       <div class="certSignRow">
         <div class="certSignBox">
@@ -185,10 +186,10 @@ window.GameCertificate = (() => {
     );
     drawCenteredText(
       g,
-      `ผ่านภารกิจ ${result.stagesCleared}/${result.totalStages} ด่าน   •   เก็บดอกบัว ${result.totalLotusCollected} ดอก`,
+      `ผ่านภารกิจ ${result.stagesCleared}/${result.totalStages} ด่าน   •   เก็บดอกบัว ${result.totalLotusCollected} ดอก${result.timeText ? `   •   เวลา ${result.timeText}` : ""}`,
       800,
       628,
-      'bold 27px Tahoma, "Noto Sans Thai", sans-serif',
+      'bold 26px Tahoma, "Noto Sans Thai", sans-serif',
       "#7a451b",
     );
 
@@ -214,17 +215,28 @@ window.GameCertificate = (() => {
       g,
       `คะแนนรวม ${result.score} / ${result.maxScore} คะแนน (${result.pct}%)`,
       800,
-      792,
+      786,
       'bold 32px Tahoma, "Noto Sans Thai", sans-serif',
       "#3b220d",
     );
+
+    if (Array.isArray(result.badges) && result.badges.length) {
+      drawCenteredText(
+        g,
+        `เหรียญตรา: ${result.badges.slice(0, 3).join("  •  ")}`,
+        800,
+        826,
+        'bold 22px Tahoma, "Noto Sans Thai", sans-serif',
+        "#92400e",
+      );
+    }
 
     if (cfg.SHOW_CERT_DATE !== false) {
       drawCenteredText(
         g,
         `ออกให้ ณ วันที่ ${getThaiDateStr()}`,
         800,
-        844,
+        862,
         '24px Tahoma, "Noto Sans Thai", sans-serif',
         "#7a451b",
       );
