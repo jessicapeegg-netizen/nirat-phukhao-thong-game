@@ -216,7 +216,7 @@ body {
 .dot.current {
   background: var(--gold);
   transform: scale(1.15);
-  box-shadow: 0 0 0 3px rgba(255, 212, 92, 0.55);
+  border-color: var(--wood-dark);
 }
 
 .dot.done {
@@ -798,8 +798,8 @@ kbd {
   font-size: clamp(20px, 3vw, 28px);
   font-weight: 800;
   color: #1c1917;
-  background: rgba(255, 255, 255, 0.72);
-  border-bottom: 4px solid #ffad42;
+  background: rgba(255, 255, 255, 0.8);
+  border: 2px solid #d98218;
   border-radius: 12px;
   padding: 7px 14px;
   margin: 8px auto;

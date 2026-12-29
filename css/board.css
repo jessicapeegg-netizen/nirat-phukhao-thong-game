@@ -1040,8 +1040,8 @@ body {
 }
 
 .cardVerse {
-  background: rgba(255, 255, 255, 0.72);
-  border-left: 4px solid #d98218;
+  background: rgba(255, 255, 255, 0.78);
+  border: 2px solid #e0bf7a;
   padding: 10px 12px;
   border-radius: 10px;
   margin-bottom: 10px;
