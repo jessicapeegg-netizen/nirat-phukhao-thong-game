@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="css/style.css?v=20261225-12" />
+  <link rel="stylesheet" href="css/style.css?v=20261225-17" />
 </head>
 <body>
   <div id="game">
@@ -162,14 +162,41 @@
     <!-- หน้าจบเกมและเกียรติบัตร -->
     <div class="overlay end" id="end">
       <div class="card endCard">
+        <div class="finaleBanner" id="finaleBanner" style="display:none;">
+          🪷 พบพระธาตุในดอกบัว ณ เจดีย์ภูเขาทอง! สำเร็จภารกิจตามรอยสุนทรภู่ครบทุกด่าน 🎉
+        </div>
         <div id="certificateBox" class="certificate"></div>
         <div id="sheetStatus" class="sheetStatus"></div>
         <div class="endActions">
           <button id="retrySheetBtn" type="button" class="btnWarn" style="display:none;">ส่งคะแนนลง Google Sheet อีกครั้ง</button>
-          <button id="downloadCertBtn" type="button" class="btnPrimary">ดาวน์โหลดเกียรติบัตร (JPG)</button>
-          <button id="printCertBtn" type="button" class="btnSecondary">พิมพ์ / บันทึก PDF</button>
-          <button id="replayBtn" type="button" class="btnGhost">เล่นใหม่อีกครั้ง</button>
+          <button id="downloadCertBtn" type="button" class="btnPrimary">📥 ดาวน์โหลดเกียรติบัตร (JPG)</button>
+          <button id="printCertBtn" type="button" class="btnSecondary">🖨️ พิมพ์ / บันทึก PDF</button>
+          <button id="reviewStagesBtn" type="button" class="btnReview">📚 ทบทวนบทกลอน & เฉลย 26 ด่าน</button>
+          <a href="board.html" class="btnBoardNext homeActionLink">🎲 เล่นต่อโหมด 2 (บอร์ดเกม)</a>
+          <button id="replayBtn" type="button" class="btnGhost">🔄 เล่นใหม่อีกครั้ง</button>
           <a href="index.html" class="btnGhost homeActionLink">🏠 กลับหน้าหลัก</a>
+        </div>
+      </div>
+    </div>
+
+    <!-- หน้าต่างทบทวนบทกลอนและเฉลยทั้ง 26 ด่าน -->
+    <div class="overlay helpOverlay" id="reviewModal" role="dialog" aria-modal="true" aria-labelledby="reviewTitle">
+      <div class="card reviewCard">
+        <h2 id="reviewTitle">📚 สรุปบทกลอนและเฉลยครบ 26 สถานที่</h2>
+        <div id="reviewSummary" class="reviewSummary"></div>
+        <div id="reviewList" class="reviewList"></div>
+        <button id="closeReviewBtn" type="button" class="btnPrimary" style="width:100%;margin-top:12px;">ปิดหน้าทบทวน</button>
+      </div>
+    </div>
+
+    <!-- หน้าต่างแจ้งเตือนเมื่อถึงด่านสุดท้ายแต่ยังมีด่านก่อนหน้าที่ยังไม่ตอบ -->
+    <div class="overlay helpOverlay" id="missedStageModal" role="dialog" aria-modal="true">
+      <div class="card" style="width:min(480px,92vw);">
+        <h2>🏯 ถึงเจดีย์ภูเขาทองแล้ว!</h2>
+        <p id="missedStageText" style="font-size:15px;line-height:1.6;margin:10px 0 16px;"></p>
+        <div class="endActions">
+          <button id="jumpMissedBtn" type="button" class="btnPrimary">⏪ พาเรือกลับไปด่านที่ยังไม่ตอบ</button>
+          <button id="finishNowBtn" type="button" class="btnSecondary">🏁 สรุปผลรับเกียรติบัตรเลย</button>
         </div>
       </div>
     </div>
@@ -183,6 +210,6 @@
   <script src="js/speech.js?v=20261225-12"></script>
   <script src="js/sheets.js?v=20261225-12"></script>
   <script src="js/certificate.js?v=20261225-12"></script>
-  <script src="js/game.js?v=20261225-14"></script>
+  <script src="js/game.js?v=20261225-17"></script>
 </body>
 </html>

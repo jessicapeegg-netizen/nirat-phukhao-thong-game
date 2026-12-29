@@ -89,6 +89,20 @@
   let loopStarted = false;
   const SAVE_KEY = "nirat_boat_save_v1";
 
+  // กระจายตำแหน่งคำตอบที่ถูก ก(0), ข(1), ค(2), ง(3) ให้เท่าๆ กันครบทุกด่าน (7, 7, 6, 6 = 26 ด่าน) และสุ่มลำดับใหม่ทุกรอบ
+  function createBalancedAnswerSlots(count) {
+    const slots = [];
+    for (let i = 0; i < count; i++) {
+      slots.push(i % 4);
+    }
+    for (let i = slots.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [slots[i], slots[j]] = [slots[j], slots[i]];
+    }
+    return slots;
+  }
+  const stageTargetAnsSlot = createBalancedAnswerSlots(stages.length);
+
   function saveProgress() {
     if (!started || gameEnded || !studentInfo.name) return;
     try {
@@ -325,14 +339,25 @@
     choicesEl.innerHTML = "";
     selectedChoice = -1;
 
-    // สุ่มสลับลำดับตัวเลือก ก-ง ทุกครั้งที่เปิดคำถาม
-    const indexed = stage.choices.map((text, origIdx) => ({ text, isCorrect: origIdx === stage.ans }));
-    for (let i = indexed.length - 1; i > 0; i--) {
+    // จัดเรียงตัวเลือก ก-ง โดยวางคำตอบที่ถูกไว้ตามช่องที่กระจายเท่าๆ กัน (ก=7, ข=7, ค=6, ง=6) และสุ่มตัวลวง 3 ข้อ
+    const stageIdx = stages.indexOf(stage);
+    const targetSlot = stageIdx >= 0 ? stageTargetAnsSlot[stageIdx] : Math.floor(Math.random() * 4);
+    const correctItem = { text: stage.choices[stage.ans], isCorrect: true };
+    const distractors = stage.choices
+      .map((text, origIdx) => ({ text, isCorrect: origIdx === stage.ans }))
+      .filter((item) => !item.isCorrect);
+    for (let i = distractors.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
-      [indexed[i], indexed[j]] = [indexed[j], indexed[i]];
+      [distractors[i], distractors[j]] = [distractors[j], distractors[i]];
+    }
+    const indexed = [];
+    let dPtr = 0;
+    for (let pos = 0; pos < 4; pos++) {
+      if (pos === targetSlot) indexed.push(correctItem);
+      else indexed.push(distractors[dPtr++]);
     }
     currentShuffledChoices = indexed;
-    currentCorrectIdx = indexed.findIndex((item) => item.isCorrect);
+    currentCorrectIdx = targetSlot;
 
     const labels = ["ก. ", "ข. ", "ค. ", "ง. "];
     indexed.forEach((item, idx) => {
@@ -396,13 +421,40 @@
 
   document.getElementById("nextBtn").onclick = () => {
     if (window.GameSpeech) window.GameSpeech.stop();
+    const justFinishedStage = currentStage;
     document.getElementById("dialog").style.display = "none";
     locked = false;
     currentStage = null;
     if (life <= 0) {
       endGame("life_depleted");
-    } else if (stages.every((s) => s.done)) {
+      return;
+    }
+    if (stages.every((s) => s.done)) {
       endGame("completed");
+      return;
+    }
+    // ถ้าเพิ่งจบด่านสุดท้าย (ด่าน 26 เจดีย์ภูเขาทอง) แต่ยังมีด่านก่อนหน้าที่ข้ามไป -> แจ้งตัวเลือกพาย้อนกลับหรือสรุปผลเลย
+    const lastStage = stages[stages.length - 1];
+    if (justFinishedStage && justFinishedStage.id === lastStage.id) {
+      const missed = stages.filter((s) => !s.done);
+      if (missed.length > 0) {
+        locked = true;
+        const firstMissed = missed[0];
+        document.getElementById("missedStageText").innerHTML =
+          `คุณเดินทางถึง <b>${lastStage.name}</b> แล้ว แต่ยังมีอีก <b>${missed.length} ด่าน</b> ที่ยังไม่ได้ตอบคำถาม (เช่น <b>ด่านที่ ${firstMissed.id}: ${firstMissed.name}</b>)<br>ต้องการให้พาเรือย้อนกลับไปตอบให้ครบ หรือสรุปผลรับเกียรติบัตรเลย?`;
+        document.getElementById("missedStageModal").style.display = "flex";
+        document.getElementById("jumpMissedBtn").onclick = () => {
+          document.getElementById("missedStageModal").style.display = "none";
+          player.x = Math.max(80, firstMissed.x - 40);
+          locked = false;
+          toast(`พาเรือไปที่ด่านที่ ${firstMissed.id}: ${firstMissed.name}`);
+        };
+        document.getElementById("finishNowBtn").onclick = () => {
+          document.getElementById("missedStageModal").style.display = "none";
+          locked = false;
+          endGame("completed_partial");
+        };
+      }
     }
   };
 
@@ -457,6 +509,10 @@
     };
 
     window.GameCertificate.renderHtml(document.getElementById("certificateBox"), finalResult);
+    const finaleBanner = document.getElementById("finaleBanner");
+    if (finaleBanner) {
+      finaleBanner.style.display = reason === "completed" ? "block" : "none";
+    }
     document.getElementById("end").style.display = "flex";
 
     // บันทึกคะแนนอัตโนมัติลง Google Sheets
@@ -1023,6 +1079,52 @@
       update();
     }
   });
+
+  // ปุ่มทบทวนบทกลอนและเฉลยทั้ง 26 ด่านหลังจบเกม
+  const reviewModal = document.getElementById("reviewModal");
+  const reviewStagesBtn = document.getElementById("reviewStagesBtn");
+  if (reviewStagesBtn && reviewModal) {
+    reviewStagesBtn.onclick = () => {
+      const correctNum = stages.filter((s) => s.correct).length;
+      document.getElementById("reviewSummary").textContent =
+        `ตอบถูก ${correctNum} จาก ${stages.length} ด่าน • กดปุ่ม 🔊 เพื่อฟังเสียงอ่านบทกลอนแต่ละสถานที่ได้`;
+      const listEl = document.getElementById("reviewList");
+      listEl.innerHTML = stages
+        .map((s) => {
+          const status = !s.done ? "⚪ ยังไม่ได้ตอบ" : s.correct ? "✅ ตอบถูก" : "❌ ตอบผิด";
+          const cls = !s.done ? "" : s.correct ? "ok" : "bad";
+          return `
+            <div class="reviewItem ${cls}">
+              <div class="reviewItemHead">
+                <strong>ด่านที่ ${s.id}: ${s.name} (${status})</strong>
+                <button type="button" class="speakBtn revSpeakBtn" data-sid="${s.id}">🔊 ฟังกลอน</button>
+              </div>
+              <div class="reviewVerse">${s.verse}</div>
+              <div style="font-size:13.5px;margin-bottom:4px;"><b>คำถาม:</b> ${s.q}</div>
+              <div class="reviewAns">เฉลย: ${s.choices[s.ans]}</div>
+            </div>
+          `;
+        })
+        .join("");
+      listEl.querySelectorAll(".revSpeakBtn").forEach((b) => {
+        b.onclick = () => {
+          const st = stages.find((x) => x.id === Number(b.dataset.sid));
+          if (st && window.GameSpeech) window.GameSpeech.speak(st.verse);
+        };
+      });
+      reviewModal.style.display = "flex";
+    };
+    document.getElementById("closeReviewBtn").onclick = () => {
+      if (window.GameSpeech) window.GameSpeech.stop();
+      reviewModal.style.display = "none";
+    };
+    reviewModal.addEventListener("click", (e) => {
+      if (e.target === reviewModal) {
+        if (window.GameSpeech) window.GameSpeech.stop();
+        reviewModal.style.display = "none";
+      }
+    });
+  }
 
   // ปุ่มหน้าจบเกม
   document.getElementById("downloadCertBtn").onclick = () => {
