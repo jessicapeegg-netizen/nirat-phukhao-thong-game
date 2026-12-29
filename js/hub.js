@@ -80,7 +80,8 @@
 
   function applyHubLang(lang) {
     const t = HUB_I18N[lang] || HUB_I18N.th;
-    document.getElementById("hubBadge").textContent = t.badge;
+    const badgeEl = document.getElementById("hubBadge");
+    if (badgeEl) badgeEl.textContent = t.badge;
     document.getElementById("hubTitle").textContent = t.title;
     document.getElementById("hubSubtitle").textContent = t.sub;
     document.getElementById("m1Pill").textContent = t.m1Pill;
