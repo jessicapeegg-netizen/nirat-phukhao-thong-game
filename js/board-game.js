@@ -151,9 +151,9 @@
     document.getElementById("actionTitle").textContent = titleText;
     const body = document.getElementById("actionBody");
     body.innerHTML = `
-      <div class="cardVerse">${stage.verse.replace(/\n/g, "<br>")}</div>
+      <div class="quizVerseBox">${stage.verse.replace(/\n/g, "<br>")}</div>
       <div style="text-align:center;"><button type="button" id="bQuizSpeakBtn" class="bSpeakBtn">🔊 ฟังเสียงอ่านบทกลอน</button></div>
-      <p style="margin:6px 0;"><b>คำถาม:</b> ${stage.q}</p>
+      <div class="quizQuestionBox">คำถาม: ${stage.q}</div>
       <div class="quizChoiceList" id="bQuizChoices"></div>
     `;
     document.getElementById("actionButtons").innerHTML = "";
@@ -418,10 +418,15 @@
       pList.appendChild(div);
     });
 
-    // อัปเดตโฉนดของตาปัจจุบัน (สำหรับกดขายฉุกเฉินครึ่งราคา)
+    // อัปเดตโฉนดของตาปัจจุบัน (ระบุชื่อและตัวละครให้ชัดเจน)
     const ownedBox = document.getElementById("ownedDeedsList");
+    const ownedTitle = document.getElementById("ownedDeedsTitle");
     ownedBox.innerHTML = "";
     if (cur && !cur.bankrupt) {
+      if (ownedTitle) {
+        const curEmoji = CHAR_EMOJI[cur.character] || "🧭";
+        ownedTitle.innerHTML = `📜 โฉนดของ <span class="ownerTitleBadge" style="background:${cur.color};">${curEmoji} ${cur.name}</span>`;
+      }
       const myDeeds = Object.entries(ownership)
         .filter(([, o]) => o.ownerIdx === turnIdx)
         .map(([id, o]) => ({ d: DEED_BY_ID[Number(id)], houses: o.houses }));
