@@ -1344,7 +1344,8 @@ body {
 }
 
 @media (max-width: 1040px) {
-  .bMain {
+  .bMain,
+  .boardApp[data-view="3d"] .bMain {
     grid-template-columns: 1fr;
   }
   .bSidebar {
@@ -1354,10 +1355,168 @@ body {
 }
 
 @media (max-width: 680px) {
+  .bTopbar {
+    padding: 8px 10px;
+    gap: 6px;
+  }
+  .bBrand h1 {
+    font-size: 14.5px;
+  }
+  .bBtn {
+    padding: 6px 9px;
+    font-size: 12px;
+    border-radius: 9px;
+  }
+  .bTimer,
+  .bRoomBadge {
+    padding: 4px 9px;
+    font-size: 11.5px;
+  }
+  .vBtn {
+    padding: 4px 8px;
+    font-size: 11.5px;
+  }
+  .bMain {
+    padding: 8px;
+    gap: 10px;
+  }
   .bSidebar {
     grid-template-columns: 1fr;
   }
   .setupRow {
     grid-template-columns: 1fr;
+  }
+
+  /* บังคับให้กระดาน 2D และ Top View พอดีความกว้างจอมือถือ 100% ไม่ล้นขอบ */
+  .boardWrap {
+    overflow-x: hidden;
+  }
+  .boardGrid,
+  .boardApp[data-view="top"] .boardGrid {
+    width: 100%;
+    min-width: 0;
+    grid-template-columns: repeat(9, minmax(0, 1fr));
+    grid-template-rows: repeat(9, minmax(0, 1fr));
+    gap: 2px;
+    padding: 3px;
+    border-width: 3px;
+    border-radius: 12px;
+  }
+  .tile {
+    padding: 1px;
+    border-width: 1.5px;
+    border-radius: 5px;
+  }
+  .tileBar {
+    height: 8px;
+    line-height: 8px;
+    font-size: 7px;
+  }
+  .tileArt,
+  .tile.special-start .tileArt,
+  .tile.special-skip .tileArt,
+  .tile.special-gold .tileArt,
+  .tile.special-black .tileArt,
+  .tile.special-robber .tileArt,
+  .tile.special-relic .tileArt {
+    width: 20px;
+    height: 20px;
+    border-radius: 4px;
+  }
+  .tileName {
+    font-size: 7px;
+    line-height: 1.05;
+    padding: 0 1px;
+  }
+  .tilePrice {
+    display: none;
+  }
+  .token,
+  .boardApp[data-view="top"] .token {
+    width: 15px;
+    height: 15px;
+    font-size: 8.5px;
+    border-width: 1.5px;
+  }
+  .boardCenter {
+    padding: 8px 6px;
+    gap: 6px;
+    border-width: 2px;
+    border-radius: 10px;
+  }
+  .centerTitle {
+    font-size: 12px;
+  }
+  .turnBanner {
+    font-size: 11px;
+    padding: 3px 10px;
+  }
+  .diceModeGroup {
+    padding: 1px;
+    gap: 1px;
+  }
+  .dmBtn {
+    font-size: 10px;
+    padding: 3px 6px;
+  }
+  .diceBox {
+    width: 38px;
+    height: 38px;
+    font-size: 20px;
+    border-radius: 10px;
+    border-width: 2px;
+  }
+  .bBtnLg {
+    padding: 7px 12px;
+    font-size: 12.5px;
+  }
+  .quickDecks {
+    gap: 4px;
+  }
+  .deckPill {
+    font-size: 9.5px;
+    padding: 2px 7px;
+  }
+
+  /* โหมด 3D บนมือถือ: กว้างเต็มจอ 100% + การ์ดผู้เล่นและแผงควบคุมกะทัดรัด */
+  .stage3dWrap {
+    height: 66dvh;
+    min-height: 410px;
+    border-width: 3px;
+    border-radius: 14px;
+  }
+  .cornerCard {
+    min-width: 108px;
+    max-width: 138px;
+    padding: 4px 6px;
+    border-width: 2px;
+    border-radius: 11px;
+  }
+  .cornerCard.pos-0 { bottom: 92px; left: 6px; }
+  .cornerCard.pos-1 { top: 8px; left: 6px; }
+  .cornerCard.pos-2 { top: 8px; right: 6px; }
+  .cornerCard.pos-3 { bottom: 92px; right: 6px; }
+  .ccAvatar {
+    width: 22px;
+    height: 22px;
+    font-size: 12px;
+  }
+  .ccName { font-size: 10.5px; }
+  .ccMoney { font-size: 11.5px; }
+  .ccMeta { font-size: 9.5px; }
+  .selfControlDock {
+    bottom: 6px;
+    padding: 7px 9px;
+    gap: 5px;
+    width: calc(100% - 12px);
+    border-radius: 14px;
+  }
+  .selfTurnLabel {
+    font-size: 11px;
+  }
+  .diceMini {
+    width: 32px;
+    height: 32px;
+    font-size: 17px;
   }
 }
