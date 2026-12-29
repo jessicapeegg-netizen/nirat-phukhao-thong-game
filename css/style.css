@@ -1513,9 +1513,9 @@ kbd {
 }
 
 .comboPill {
-  background: linear-gradient(180deg, #ff9f1c, #d95d00);
+  background: linear-gradient(180deg, #a84f00, #7d3800);
   color: #ffffff;
-  border: 2px solid #fff3c4;
+  border: 2px solid #fde68a;
 }
 
 .buffPill {
