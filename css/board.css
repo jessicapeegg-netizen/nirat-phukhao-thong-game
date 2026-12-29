@@ -274,10 +274,10 @@ body {
 }
 
 .cornerCard.active {
-  border-color: #ffbe44;
+  border-color: #d98218;
   background: #fff7dc;
   transform: scale(1.04);
-  box-shadow: 0 0 0 3px rgba(255, 212, 92, 0.7), 0 10px 24px rgba(0, 0, 0, 0.35);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
 }
 
 .cornerCard.bankrupt {
@@ -480,7 +480,8 @@ body {
   min-width: 540px;
   gap: 3px;
   border-width: 6px;
-  box-shadow: 0 0 0 3px var(--gold), 0 14px 36px rgba(0, 0, 0, 0.42);
+  border-color: var(--gold);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.42);
 }
 
 .boardApp[data-view="top"] .token {
@@ -530,7 +531,9 @@ body {
 }
 
 .tile.activeTile {
-  box-shadow: 0 0 0 3px #ffeb3b, 0 0 14px rgba(255, 235, 59, 0.9);
+  outline: 3px solid #ffd45c;
+  outline-offset: -1px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.32);
   z-index: 5;
 }
 
@@ -801,7 +804,6 @@ body {
 .playerRow.active {
   border-color: #d97c10;
   background: #fff4d6;
-  box-shadow: 0 0 0 2px rgba(255, 190, 68, 0.45);
 }
 
 .playerRow.bankrupt {
@@ -1040,12 +1042,12 @@ body {
 
 .bModal.goldTheme .cardVisual img {
   border-color: #c58214;
-  box-shadow: 0 8px 24px rgba(245, 183, 38, 0.5);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.28);
 }
 
 .bModal.blackTheme .cardVisual img {
   border-color: #ff6b6b;
-  box-shadow: 0 8px 24px rgba(214, 69, 69, 0.5);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
 }
 
 .cardVerse {
@@ -1092,12 +1094,12 @@ body {
 
 .bModal.goldTheme .cardVisual img {
   border-color: #c58214;
-  box-shadow: 0 8px 24px rgba(245, 183, 38, 0.5);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.28);
 }
 
 .bModal.blackTheme .cardVisual img {
   border-color: #ff6b6b;
-  box-shadow: 0 8px 24px rgba(214, 69, 69, 0.5);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
 }
 
 .cardVerse {
