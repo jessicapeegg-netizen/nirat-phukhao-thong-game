@@ -537,7 +537,7 @@ body {
   font-family: var(--font);
   font-size: clamp(15px, 1.8vw, 17px);
   font-weight: 800;
-  background: linear-gradient(180deg, #c4620a, #964400);
+  background: linear-gradient(180deg, #a84f00, #7d3800);
   color: #fff;
   cursor: pointer;
 }
@@ -747,7 +747,7 @@ kbd {
   font-family: var(--font);
   font-size: clamp(16px, 2vw, 18px);
   font-weight: 800;
-  background: linear-gradient(180deg, #c4620a, #964400);
+  background: linear-gradient(180deg, #a84f00, #7d3800);
   color: #fff;
   cursor: pointer;
   box-shadow: 0 6px 16px rgba(150, 68, 0, 0.35);
@@ -876,7 +876,7 @@ kbd {
 }
 
 .btnPrimary {
-  background: linear-gradient(180deg, #c4620a, #964400);
+  background: linear-gradient(180deg, #a84f00, #7d3800);
   color: #fff;
 }
 
@@ -1059,7 +1059,7 @@ kbd {
   font-size: 13.5px;
   font-weight: 800;
   margin-bottom: 8px;
-  background: linear-gradient(90deg, #b55400, #8c3d00);
+  background: linear-gradient(90deg, #9e4700, #753200);
   color: #fff;
 }
 
