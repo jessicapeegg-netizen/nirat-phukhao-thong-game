@@ -16,7 +16,7 @@ body {
   padding: 0;
   min-height: 100%;
   font-family: var(--font);
-  background: linear-gradient(160deg, #0d5a7d 0%, #1d7fa3 45%, #f5b969 100%);
+  background: linear-gradient(160deg, #0a415c 0%, #115875 55%, #1e3b54 100%);
   color: #2c1a0e;
 }
 
@@ -284,7 +284,7 @@ body {
   font-family: var(--font);
   font-size: 15px;
   font-weight: 800;
-  background: linear-gradient(180deg, #ffbe44, #df7f12);
+  background: linear-gradient(180deg, #a84f00, #7d3800);
   color: #fff;
   cursor: pointer;
 }
@@ -419,13 +419,13 @@ body {
   font-size: 17px;
   font-weight: 800;
   color: #fff;
-  background: linear-gradient(180deg, #ffbe44, #df7f12);
-  box-shadow: 0 6px 16px rgba(223, 127, 18, 0.35);
+  background: linear-gradient(180deg, #a84f00, #7d3800);
+  box-shadow: 0 6px 16px rgba(125, 56, 0, 0.35);
 }
 
 .modeBoard .modeCta {
-  background: linear-gradient(180deg, #2b94bd, #155c7a);
-  box-shadow: 0 6px 16px rgba(21, 92, 122, 0.35);
+  background: linear-gradient(180deg, #165e7a, #0d3e52);
+  box-shadow: 0 6px 16px rgba(13, 62, 82, 0.35);
 }
 
 .hubFooter {
